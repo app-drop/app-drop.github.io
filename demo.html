@@ -381,7 +381,7 @@ const DISTRICTS={
 const AV_COLORS=["#0B6E4F","#2364AA","#8E4CC2","#C2571A","#1F8A70","#B23A62","#5B6B12","#3D5A80"];
 const STEPS=["offen","angenommen","abgeholt","abgeschlossen"];
 const STEP_LABEL={offen:"Offen",angenommen:"Angenommen",abgeholt:"Abgeholt",abgeschlossen:"Erledigt"};
-const STORE_KEY="klirr-demo-v1";
+const STORE_KEY="drop-demo-v2";
 
 /* ---------- Helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -416,13 +416,13 @@ function seed(){
   const L=(o)=>Object.assign({id:uid("l"),items:{einweg:0,mehrweg:0,kisten:0,glas:0},glasFee:1,photo:null,handover:"persönlich",payment:"bar",note:"",status:"offen",collectorId:null,ownerRated:false,collectorRated:false,paid:false},o);
   const pos=d=>jitter(DISTRICTS[d]);
   const listings=[
-    L({id:"l1",ownerId:"u2",createdAt:t-40*MIN,items:{einweg:0,mehrweg:24,kisten:2,glas:2},glasFee:1.5,district:"Degerloch",street:"Epplestraße 12",pos:pos("Degerloch"),when:"Heute, 16–19 Uhr",handover:"persönlich",payment:"bar",note:"Bitte klingeln, 2. Stock. Die Kisten sind mir zu schwer."}),
-    L({id:"l2",ownerId:"u6",createdAt:t-2*HOUR,items:{einweg:30,mehrweg:0,kisten:0,glas:1},glasFee:1,district:"Süd",street:"Böblinger Str. 88",pos:pos("Süd"),when:"Morgen, 8–12 Uhr",handover:"kontaktlos",payment:"paypal",note:"Steht in zwei Tüten neben der Haustür."}),
-    L({id:"l3",ownerId:"u5",createdAt:t-5*HOUR,items:{einweg:12,mehrweg:20,kisten:1,glas:3},glasFee:1,district:"Feuerbach",street:"Stuttgarter Str. 40",pos:pos("Feuerbach"),when:"Samstag, 10–14 Uhr",handover:"persönlich",payment:"bar"}),
+    L({id:"l1",ownerId:"u2",createdAt:t-40*MIN,items:{einweg:0,mehrweg:24,kisten:2,glas:2},glasFee:3.5,bag:"gross",district:"Degerloch",street:"Epplestraße 12",pos:pos("Degerloch"),when:"Heute, 16–19 Uhr",handover:"persönlich",payment:"bar",note:"Bitte klingeln, 2. Stock. Die Kisten sind mir zu schwer."}),
+    L({id:"l2",ownerId:"u6",createdAt:t-2*HOUR,items:{einweg:30,mehrweg:0,kisten:0,glas:1},glasFee:1,bag:"klein",district:"Süd",street:"Böblinger Str. 88",pos:pos("Süd"),when:"Morgen, 8–12 Uhr",handover:"kontaktlos",payment:"paypal",note:"Steht in zwei Tüten neben der Haustür."}),
+    L({id:"l3",ownerId:"u5",createdAt:t-5*HOUR,items:{einweg:12,mehrweg:20,kisten:1,glas:3},glasFee:2,bag:"mittel",depositMode:"return",district:"Feuerbach",street:"Stuttgarter Str. 40",pos:pos("Feuerbach"),when:"Samstag, 10–14 Uhr",handover:"persönlich",payment:"bar"}),
     L({id:"l4",ownerId:"u7",createdAt:t-25*MIN,items:{einweg:45,mehrweg:0,kisten:0,glas:0},district:"Ost",street:"Neckarstraße 150",pos:pos("Ost"),when:"Heute, 18–21 Uhr",handover:"kontaktlos",payment:"bar",note:"Nur Dosen und PET-Flaschen."}),
-    L({id:"l7",ownerId:"u8",createdAt:t-3*HOUR,items:{einweg:0,mehrweg:10,kisten:0,glas:4},glasFee:1,district:"Bad Cannstatt",street:"Marktstraße 7",pos:pos("Bad Cannstatt"),when:"Morgen, 14–17 Uhr",handover:"persönlich",payment:"paypal",note:"Erdgeschoss, ich öffne gern."}),
-    L({id:"l5",ownerId:"u1",createdAt:t-1*DAY,items:{einweg:18,mehrweg:0,kisten:0,glas:2},glasFee:1,district:"West",street:"Bebelstraße 21",pos:pos("West"),when:"Heute, 19–21 Uhr",handover:"persönlich",payment:"paypal",status:"angenommen",collectorId:"u3"}),
-    L({id:"l6",ownerId:"u1",createdAt:t-7*DAY,items:{einweg:22,mehrweg:12,kisten:1,glas:1},glasFee:1,district:"West",street:"Bebelstraße 21",pos:pos("West"),when:"Letzte Woche",handover:"persönlich",payment:"bar",status:"abgeschlossen",collectorId:"u4",ownerRated:true,collectorRated:true,paid:true}),
+    L({id:"l7",ownerId:"u8",createdAt:t-3*HOUR,items:{einweg:0,mehrweg:10,kisten:0,glas:4},glasFee:2,bag:"mittel",district:"Bad Cannstatt",street:"Marktstraße 7",pos:pos("Bad Cannstatt"),when:"Morgen, 14–17 Uhr",handover:"persönlich",payment:"paypal",note:"Erdgeschoss, ich öffne gern."}),
+    L({id:"l5",ownerId:"u1",createdAt:t-1*DAY,items:{einweg:18,mehrweg:0,kisten:0,glas:2},glasFee:1,bag:"klein",eta:"19:30",district:"West",street:"Bebelstraße 21",pos:pos("West"),when:"Heute, 19–21 Uhr",handover:"persönlich",payment:"paypal",status:"angenommen",collectorId:"u3"}),
+    L({id:"l6",ownerId:"u1",createdAt:t-7*DAY,items:{einweg:22,mehrweg:12,kisten:1,glas:1},glasFee:1,bag:"klein",district:"West",street:"Bebelstraße 21",pos:pos("West"),when:"Letzte Woche",handover:"persönlich",payment:"bar",status:"abgeschlossen",collectorId:"u4",ownerRated:true,collectorRated:true,paid:true}),
   ];
   const chats={
     l5:[{from:"sys",text:"Lea Brandt hat die Abholung übernommen.",t:t-20*HOUR},{from:"u3",text:"Hi Anna! Ich komme heute zwischen 19 und 20 Uhr mit dem Lastenrad vorbei.",t:t-20*HOUR+MIN},{from:"u1",text:"Perfekt, danke! Klingel bei Keller.",t:t-19*HOUR}],
@@ -442,18 +442,18 @@ function save(){
 }
 load();
 const me=()=>S.users[S.session];
-const U=id=>S.users[id];
+const U=id=>{const u=S.users[id];return u&&id!==S.session?{...u,name:shortName(u.name)}:u};
 const LS=id=>S.listings.find(l=>l.id===id);
 const isBot=id=>id&&id!==S.session;
 
 /* ---------- Listing helpers ---------- */
 function pfandValue(l){const i=l.items;return i.einweg*PRICES.einweg+i.mehrweg*PRICES.mehrweg+i.kisten*PRICES.kisten}
 function feeValue(l){return l.items.glas*l.glasFee}
-function totalValue(l){return pfandValue(l)+feeValue(l)}
+function totalValue(l){return settle(l).earn}
 function bottleCount(l){return l.items.einweg+l.items.mehrweg}
 function title(l){const i=l.items,p=[];
   if(i.einweg)p.push(`${i.einweg} Einweg`);if(i.mehrweg)p.push(`${i.mehrweg} Mehrweg`);
-  if(i.kisten)p.push(`${i.kisten} ${i.kisten===1?"Kiste":"Kisten"}`);if(i.glas)p.push(`${i.glas} ${i.glas===1?"Beutel":"Beutel"} Altglas`);
+  if(i.kisten)p.push(`${i.kisten} ${i.kisten===1?"Kiste":"Kisten"}`);if(i.glas)p.push(`${i.glas} Beutel Altglas${BAGS[l.bag]?" ("+BAGS[l.bag].short+")":""}`);
   return p.join(" · ")||"Leergut"}
 function kindIcon(l){const i=l.items;if(i.kisten)return I.crate;if(i.glas&&!bottleCount(l))return I.glass;return I.bottles}
 function thumb(l){return l.photo?`<img src="${l.photo}" alt="Foto vom Leergut">`:kindIcon(l)}
@@ -464,6 +464,34 @@ function pill(st){return `<span class="pill st-${st}">${STEP_LABEL[st]}</span>`}
 function unread(lid){const msgs=S.chats[lid]||[];const lr=S.lastRead[lid]||0;return msgs.filter(m=>m.t>lr&&m.from!==S.session&&m.from!=="sys").length}
 function myChats(){return S.listings.filter(l=>l.collectorId&&(l.ownerId===S.session||l.collectorId===S.session))}
 function totalUnread(){return myChats().reduce((a,l)=>a+unread(l.id),0)}
+
+/* ---------- Beutelgrößen & Pfand-Regel ---------- */
+const BAGS={
+  klein:{short:"S",label:"Klein",liters:10,desc:"ca. 10 Liter · kleine Tüte, ~8 Gläser",fees:[0.5,1,1.5]},
+  mittel:{short:"M",label:"Mittel",liters:20,desc:"ca. 20 Liter · Einkaufstüte, ~15 Gläser",fees:[1.5,2,3]},
+  gross:{short:"L",label:"Groß",liters:35,desc:"ca. 35 Liter · große Tasche, ~25 Gläser",fees:[2.5,3.5,5]}};
+const DEFAULT_FEE={klein:1,mittel:2,gross:3.5};
+function bagOf(l){return BAGS[l.bag]||null}
+function shortName(n){const p=String(n||"").trim().split(/\s+/);return p.length>1?`${p[0]} ${p[1][0].toUpperCase()}.`:p[0]||""}
+/* Wer zahlt wem was?  earn = was der Sammler am Ende verdient */
+function settle(l){const pf=pfandValue(l),fee=feeValue(l);
+  if(l.depositMode==="return"){const net=fee-pf;return {pf,fee,earn:fee,giverPays:Math.max(0,net),colPays:Math.max(0,-net)}}
+  return {pf,fee,earn:Math.max(fee,pf),giverPays:Math.max(0,fee-pf),colPays:0}}
+function moneyFlows(s){return s.giverPays>0||s.colPays>0}
+function settleLine(s,forOwner,otherFirst){
+  if(s.giverPays>0)return forOwner?`Du zahlst ${eur(s.giverPays)}`:`${otherFirst} zahlt dir ${eur(s.giverPays)}`;
+  if(s.colPays>0)return forOwner?`Du bekommst ${eur(s.colPays)} Pfand zurück`:`Du gibst ${otherFirst} ${eur(s.colPays)} Pfand zurück`;
+  return forOwner?"Für dich kostenlos":"Kein Geld fließt, das Pfand gehört dir";
+}
+function etaOptions(l){
+  const p=parseWhen(l.whenRaw||"");let list=[];
+  if(p){const [fh,fm]=p.from.split(":").map(Number),[th,tm]=p.to.split(":").map(Number);
+    for(let m=fh*60+fm;m<=th*60+tm;m+=15)list.push(String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"));
+    if(isoDay(p.d)===isoDay(new Date())){const n=new Date(),nm=n.getHours()*60+n.getMinutes();list=list.filter(t=>{const [h,mm]=t.split(":").map(Number);return h*60+mm>=nm})}}
+  if(!list.length){for(let m=6*60;m<=22*60;m+=15)list.push(String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"))}
+  return list;
+}
+function etaSelect(l,cur){const o=etaOptions(l);return `<label class="f" for="eta-sel">Ich komme ca. um<select class="input" id="eta-sel">${o.map(t=>`<option ${t===cur?"selected":""}>${t}</option>`).join("")}</select></label>`}
 
 /* ---------- View state ---------- */
 let view={name:"home"};
@@ -676,24 +704,34 @@ function whenPicker(d){
 }
 
 /* ---------- Render: New listing ---------- */
-function newDraft(){return {items:{einweg:0,mehrweg:0,kisten:0,glas:0},glasFee:1,photo:null,district:me().district,street:"",...defaultSlot(),handover:"persönlich",payment:"bar",note:""}}
+function newDraft(){return {items:{einweg:0,mehrweg:0,kisten:0,glas:1},bag:"mittel",glasFee:DEFAULT_FEE.mittel,depositMode:"collector",photo:null,spot:null,district:me().district,street:"",...defaultSlot(),handover:"kontaktlos",payment:"bar",note:""}}
 function renderNew(){
   const d=ui.draft||(ui.draft=newDraft());
-  const tmp={items:d.items,glasFee:d.glasFee};
-  const pf=pfandValue(tmp),fee=feeValue(tmp);
+  const tmp={items:d.items,glasFee:d.glasFee,depositMode:d.depositMode};
+  const s=settle(tmp),b=BAGS[d.bag];
   const st=(k,lab,sub)=>`<div class="stepper"><div><div style="font-weight:600">${lab}</div><div class="tiny muted">${sub}</div></div>
     <div class="ctl"><button type="button" data-action="step" data-k="${k}" data-d="${k==="einweg"||k==="mehrweg"?-5:-1}" aria-label="${lab} weniger">−</button><output aria-live="polite">${d.items[k]}</output><button type="button" data-action="step" data-k="${k}" data-d="${k==="einweg"||k==="mehrweg"?5:1}" aria-label="${lab} mehr">+</button></div></div>`;
+  const money=moneyFlows(s);
   return `<div class="topbar"><button class="iconbtn" data-action="back" aria-label="Zurück">${I.back}</button><h2 style="flex:1">Abholung anfragen</h2></div>
-  <section class="card stack"><h3>Was hast du?</h3>
-    <div>${st("einweg","Einwegflaschen & Dosen","0,25 € Pfand · +5 pro Tipp")}${st("mehrweg","Mehrwegflaschen","meist 0,08–0,15 € · +5 pro Tipp")}${st("kisten","Getränkekisten","1,50 € Kistenpfand")}${st("glas","Beutel Altglas","kein Pfand, Sammler bekommt Vergütung")}</div>
+  <section class="card stack"><h3>Altglas</h3>
+    <div>${st("glas","Beutel Altglas","Gläser und Flaschen ohne Pfand")}</div>
+    ${d.items.glas?`<div class="f"><span>Wie groß sind die Beutel?</span><div class="choice" role="group" aria-label="Beutelgröße">${Object.entries(BAGS).map(([k,v])=>`<button type="button" data-action="bag" data-v="${k}" aria-pressed="${d.bag===k}">${v.label} · ${v.liters} L<small>${v.desc.split(" · ")[1]}</small></button>`).join("")}</div></div>
+    <div class="f"><span>Vergütung pro Beutel (${b.label})</span><div class="choice" role="group" aria-label="Vergütung pro Beutel">${b.fees.map(v=>`<button type="button" data-action="fee" data-v="${v}" aria-pressed="${d.glasFee===v}">${eur(v)}<small>${v===DEFAULT_FEE[d.bag]?"Vorschlag":"pro Beutel"}</small></button>`).join("")}</div></div>`:""}
   </section>
-  ${d.items.glas?`<section class="card stack"><h3>Vergütung fürs Altglas</h3>
-    <div class="choice" role="group" aria-label="Vergütung pro Beutel">${[0.5,1,1.5,2].map(v=>`<button type="button" data-action="fee" data-v="${v}" aria-pressed="${d.glasFee===v}">${eur(v)}<small>pro Beutel</small></button>`).join("")}</div>
-    <div class="f"><span>Bezahlung an den Sammler</span><div class="choice" role="group">
-      <button type="button" data-action="pay" data-v="bar" aria-pressed="${d.payment==="bar"}">Bar<small>bei der Übergabe</small></button>
-      <button type="button" data-action="pay" data-v="paypal" aria-pressed="${d.payment==="paypal"}">PayPal<small>nach der Abholung</small></button></div></div>
+  <section class="card stack"><h3>Pfandflaschen & Kisten <span class="tiny muted" style="font-weight:400">optional</span></h3>
+    <div>${st("einweg","Einwegflaschen & Dosen","0,25 € Pfand · +5 pro Tipp")}${st("mehrweg","Mehrwegflaschen","meist 0,08–0,15 € · +5 pro Tipp")}${st("kisten","Getränkekisten","1,50 € Kistenpfand")}</div>
+  </section>
+  ${s.pf?`<section class="card stack"><h3>Was passiert mit dem Pfand (${eur(s.pf)})?</h3>
+    <div class="choice" role="group" aria-label="Pfand-Regel">
+      <button type="button" data-action="dmode" data-v="collector" aria-pressed="${d.depositMode==="collector"}">Sammler behält es<small>${s.fee?"wird mit der Altglas-Vergütung verrechnet":"ist seine Bezahlung, für dich kostenlos"}</small></button>
+      <button type="button" data-action="dmode" data-v="return" aria-pressed="${d.depositMode==="return"}">Ich will es zurück<small>Sammler gibt dir das Pfand bar oder per PayPal</small></button></div>
   </section>`:""}
-  <section class="card stack"><h3>Foto</h3>
+  ${money?`<section class="card stack"><h3>Bezahlung</h3><div class="choice" role="group">
+      <button type="button" data-action="pay" data-v="bar" aria-pressed="${d.payment==="bar"}">Bar<small>bei der Übergabe</small></button>
+      <button type="button" data-action="pay" data-v="paypal" aria-pressed="${d.payment==="paypal"}">PayPal<small>nach der Abholung</small></button></div>
+    ${d.payment==="paypal"&&s.colPays>0&&!me().paypal?`<div class="tiny" style="color:var(--warn)">Damit dir der Sammler das Pfand per PayPal schicken kann, trag im Profil deinen PayPal.me-Namen ein.</div>`:""}
+  </section>`:""}
+  <section class="card stack"><h3>Foto vom Leergut</h3>
     <label class="photo-drop" for="photo">${d.photo?`<img class="photo-prev" src="${d.photo}" alt="Dein Foto">`:`${I.camera}<span><b>Foto aufnehmen oder wählen</b><br><span class="small muted">Hilft Sammlern, die Menge einzuschätzen.</span></span>`}</label>
     <input id="photo" type="file" accept="image/*" hidden>
     ${d.photo?`<button type="button" class="btn ghost sm" data-action="rmphoto">Foto entfernen</button>`:""}
@@ -704,15 +742,19 @@ function renderNew(){
     <div class="tiny muted">Die genaue Adresse sieht nur der Sammler, der deine Abholung annimmt.</div>
     <div class="stack" style="gap:10px"><h3 style="font-size:15px;font-weight:500">Wann soll abgeholt werden?</h3>${whenPicker(d)}</div>
     <div class="f"><span>Übergabe</span><div class="choice" role="group">
-      <button type="button" data-action="hand" data-v="persönlich" aria-pressed="${d.handover==="persönlich"}">Persönlich<small>ich bin zu Hause</small></button>
-      <button type="button" data-action="hand" data-v="kontaktlos" aria-pressed="${d.handover==="kontaktlos"}">Kontaktlos<small>vor die Tür gestellt</small></button></div></div>
-    <label class="f" for="n-note">Hinweis (optional)<textarea class="input" id="n-note" data-field="note" placeholder="z. B. 3. Stock ohne Aufzug, bitte klingeln">${esc(d.note)}</textarea></label>
+      <button type="button" data-action="hand" data-v="kontaktlos" aria-pressed="${d.handover==="kontaktlos"}">Vor der Tür<small>kontaktlos, niemand kommt rein</small></button>
+      <button type="button" data-action="hand" data-v="persönlich" aria-pressed="${d.handover==="persönlich"}">Persönlich<small>ich bin zu Hause</small></button></div></div>
+    ${d.handover==="kontaktlos"?`<div class="f"><span>Foto vom Ablageort <span class="tiny muted" style="font-weight:400">empfohlen</span></span>
+      <label class="photo-drop" for="spotphoto">${d.spot?`<img class="photo-prev" src="${d.spot}" alt="Foto vom Ablageort">`:`${I.pin}<span><b>Wo stehen die Tüten?</b><br><span class="small muted">Wie beim Paketdienst. Nur der Sammler sieht das Foto nach dem Annehmen.</span></span>`}</label>
+      <input id="spotphoto" type="file" accept="image/*" hidden>
+      ${d.spot?`<button type="button" class="btn ghost sm" data-action="rmspot">Foto entfernen</button>`:""}</div>`:""}
+    <label class="f" for="n-note">Hinweis (optional)<textarea class="input" id="n-note" data-field="note" placeholder="${d.handover==="kontaktlos"?"z. B. Tüten stehen links neben der Haustür":"z. B. 3. Stock ohne Aufzug, bitte klingeln"}">${esc(d.note)}</textarea></label>
   </section>
   <section class="card">
-    <div class="sum"><span>Pfand für den Sammler</span><span class="num">${eur(pf)}</span></div>
-    ${d.items.glas?`<div class="sum"><span>Deine Vergütung (${d.items.glas} × ${eur(d.glasFee)})</span><span class="num">${eur(fee)}</span></div>`:""}
-    <div class="sum total"><span>Sammler bekommt</span><span class="value">${eur(pf+fee)}</span></div>
-    <div class="tiny muted" style="margin-top:4px">${fee?`Du zahlst nur die ${eur(fee)} fürs Altglas. Das Pfand behält der Sammler.`:"Für dich kostenlos: Der Sammler behält das Pfand."}</div>
+    ${s.fee?`<div class="sum"><span>Altglas: ${d.items.glas} × Beutel ${b.short} à ${eur(d.glasFee)}</span><span class="num">${eur(s.fee)}</span></div>`:""}
+    ${s.pf?`<div class="sum"><span>Pfandwert ${d.depositMode==="return"?"(geht an dich zurück)":"(behält der Sammler)"}</span><span class="num">${eur(s.pf)}</span></div>`:""}
+    <div class="sum total"><span>${settleLine(s,true)}</span><span class="value">${s.giverPays?eur(s.giverPays):s.colPays?"+"+eur(s.colPays):"0,00 €"}</span></div>
+    <div class="tiny muted" style="margin-top:4px">Der Sammler verdient damit ca. ${eur(s.earn)}.${d.depositMode==="collector"&&s.pf&&s.fee?" Das Pfand wird mit der Vergütung verrechnet.":""}</div>
   </section>
   ${ui.newErr?`<div class="err" role="alert">${esc(ui.newErr)}</div>`:""}
   <button class="btn block" data-action="publish">${I.check} Anfrage veröffentlichen</button>`;
@@ -725,18 +767,20 @@ function renderDetail(){
   const iAmOwner=l.ownerId===S.session,iAmCol=l.collectorId===S.session;
   const idx=STEPS.indexOf(l.status);
   const showAddr=iAmOwner||iAmCol;
-  const i=l.items;
-  const pf=pfandValue(l),fee=feeValue(l);
+  const i=l.items,s=settle(l),b=bagOf(l);
+  const ofirst=esc(owner.name.split(" ")[0]),cfirst=col?esc(col.name.split(" ")[0]):"";
   let actions="";
   if(l.status==="offen"&&!iAmOwner)actions=`<button class="btn block" data-action="accept" data-id="${l.id}">${I.check} Abholung übernehmen</button>`;
-  if(l.status==="offen"&&iAmOwner)actions=`<div class="card small muted">Wir suchen einen Sammler in deiner Nähe. Du bekommst eine Nachricht, sobald jemand annimmt.</div><button class="btn danger block" data-action="delete" data-id="${l.id}">Anfrage löschen</button>`;
-  if(l.status==="angenommen"&&iAmCol)actions=`<button class="btn block" data-action="picked" data-id="${l.id}">${I.check} Als abgeholt markieren</button><button class="btn ghost block" data-action="chat" data-id="${l.id}">${I.chat} Nachricht an ${esc(owner.name.split(" ")[0])}</button><button class="btn danger block" data-action="release" data-id="${l.id}">Abholung abgeben</button>`;
-  if(l.status==="angenommen"&&iAmOwner)actions=`<button class="btn ghost block" data-action="chat" data-id="${l.id}">${I.chat} Nachricht an ${esc(col.name.split(" ")[0])}</button>`;
-  if(l.status==="abgeholt"&&iAmOwner)actions=`<button class="btn block" data-action="paysheet" data-id="${l.id}">${fee?`Vergütung zahlen (${eur(fee)})`:"Abholung bestätigen"}</button>`;
-  if(l.status==="abgeholt"&&iAmCol)actions=`<div class="card small muted">Warte auf Bestätigung${fee?" und Zahlung":""} von ${esc(owner.name)}.</div>`;
+  if(l.status==="offen"&&iAmOwner)actions=`${l.endsAt&&l.endsAt<now()?`<div class="card small" style="color:var(--warn)">Das Zeitfenster ist abgelaufen, Sammler sehen diese Anfrage nicht mehr. Lösche sie und stell sie mit einer neuen Zeit ein.</div>`:`<div class="card small muted">Sammler in deiner Nähe sehen deine Anfrage jetzt. Du bekommst einen Hinweis, sobald jemand annimmt.</div>`}<button class="btn danger block" data-action="delete" data-id="${l.id}">Anfrage löschen</button>`;
+  if(l.status==="angenommen"&&iAmCol)actions=`<button class="btn block" data-action="picked" data-id="${l.id}">${I.check} Als abgeholt markieren</button><button class="btn ghost block" data-action="etasheet" data-id="${l.id}">${I.compass} Ankunftszeit ${l.eta?"ändern":"angeben"}</button><button class="btn ghost block" data-action="chat" data-id="${l.id}">${I.chat} Nachricht an ${ofirst}</button><button class="btn danger block" data-action="release" data-id="${l.id}">Abholung abgeben</button>`;
+  if(l.status==="angenommen"&&iAmOwner)actions=`<button class="btn ghost block" data-action="chat" data-id="${l.id}">${I.chat} Nachricht an ${cfirst}</button>`;
+  if(l.status==="abgeholt"&&iAmOwner)actions=`<button class="btn block" data-action="paysheet" data-id="${l.id}">${s.giverPays?`Vergütung zahlen (${eur(s.giverPays)})`:s.colPays?`Pfand erhalten? (${eur(s.colPays)})`:"Abholung bestätigen"}</button>`;
+  if(l.status==="abgeholt"&&iAmCol){const link=s.colPays&&l.payment==="paypal"&&owner.paypal?`https://www.paypal.com/paypalme/${encodeURIComponent(owner.paypal)}/${s.colPays.toFixed(2)}EUR`:null;
+    actions=s.colPays?`<div class="card small">Bitte gib ${ofirst} <b>${eur(s.colPays)}</b> Pfand zurück (${l.payment==="paypal"?"PayPal":"bar"}). Danach bestätigt ${ofirst} die Abholung.</div>${link?`<a class="btn block" href="${link}" target="_blank" rel="noopener">${eur(s.colPays)} per PayPal senden</a>`:""}`
+      :`<div class="card small muted">Warte auf Bestätigung${s.giverPays?" und Zahlung":""} von ${ofirst}.</div>`}
   if(l.status==="abgeschlossen"){
     const need=(iAmOwner&&!l.ownerRated)||(iAmCol&&!l.collectorRated);
-    if(need)actions=`<button class="btn block" data-action="ratesheet" data-id="${l.id}">★ ${esc((iAmOwner?col:owner).name.split(" ")[0])} bewerten</button>`;
+    if(need)actions=`<button class="btn block" data-action="ratesheet" data-id="${l.id}">★ ${iAmOwner?cfirst:ofirst} bewerten</button>`;
     else if(iAmOwner||iAmCol)actions=`<div class="card small muted row">${I.check.replace('<svg','<svg width="18" height="18"')} Abgeschlossen und bewertet. Danke fürs Recyceln!</div>`;
   }
   const other=iAmOwner?col:owner;
@@ -746,19 +790,24 @@ function renderDetail(){
     <div class="muted">${esc(l.district)} · ${fmtKm(km(myPos(),l.pos))} entfernt · eingestellt ${ago(l.createdAt)}</div></div>
   <div class="card"><div class="timeline">${STEPS.map((s,k)=>`<span class="${k<=idx?"on":""}"></span>`).join("")}</div><div class="tl-labels">${STEPS.map(s=>`<span>${STEP_LABEL[s]}</span>`).join("")}</div></div>
   <div class="card">
-    ${i.einweg?`<div class="sum"><span>${i.einweg} × Einweg à 0,25 €</span><span class="num">${eur(i.einweg*PRICES.einweg)}</span></div>`:""}
-    ${i.mehrweg?`<div class="sum"><span>${i.mehrweg} × Mehrweg à 0,08 €</span><span class="num">${eur(i.mehrweg*PRICES.mehrweg)}</span></div>`:""}
-    ${i.kisten?`<div class="sum"><span>${i.kisten} × Kiste à 1,50 €</span><span class="num">${eur(i.kisten*PRICES.kisten)}</span></div>`:""}
-    ${i.glas?`<div class="sum"><span>${i.glas} × Beutel Altglas à ${eur(l.glasFee)}</span><span class="num">${eur(fee)}</span></div>`:""}
-    <div class="sum total"><span>Für den Sammler</span><span class="value">≈ ${eur(pf+fee)}</span></div>
+    ${i.glas?`<div class="sum"><span>${i.glas} × Beutel Altglas${b?` ${b.label} (${b.liters} L)`:""} à ${eur(l.glasFee)}</span><span class="num">${eur(s.fee)}</span></div>`:""}
+    ${i.einweg?`<div class="sum"><span>${i.einweg} × Einweg à 0,25 € Pfand</span><span class="num">${eur(i.einweg*PRICES.einweg)}</span></div>`:""}
+    ${i.mehrweg?`<div class="sum"><span>${i.mehrweg} × Mehrweg à 0,08 € Pfand</span><span class="num">${eur(i.mehrweg*PRICES.mehrweg)}</span></div>`:""}
+    ${i.kisten?`<div class="sum"><span>${i.kisten} × Kiste à 1,50 € Pfand</span><span class="num">${eur(i.kisten*PRICES.kisten)}</span></div>`:""}
+    ${s.pf?`<div class="sum"><span class="muted">Pfand-Regel</span><span>${l.depositMode==="return"?"geht an Abgeber zurück":"Sammler behält es"}</span></div>`:""}
+    <div class="sum total"><span>Sammler verdient</span><span class="value">≈ ${eur(s.earn)}</span></div>
+    ${moneyFlows(s)?`<div class="tiny muted" style="margin-top:4px">${iAmOwner?settleLine(s,true):iAmCol?settleLine(s,false,ofirst):s.giverPays?`Abgeber zahlt ${eur(s.giverPays)}`:`Sammler gibt ${eur(s.colPays)} Pfand zurück`} · ${l.payment==="paypal"?"PayPal":"bar"}</div>`:""}
   </div>
   <dl class="card kv">
     <dt>Wann</dt><dd>${esc(l.when)}</dd>
+    ${l.eta&&l.status!=="offen"?`<dt>Ankunft</dt><dd style="color:var(--brand)">ca. ${esc(l.eta)} Uhr</dd>`:""}
     <dt>Wo</dt><dd>${showAddr?esc(l.street)+", ":""}Stuttgart-${esc(l.district)}${showAddr?"":` <span class="tiny muted">(Adresse nach Annahme)</span>`}</dd>
     <dt>Übergabe</dt><dd>${l.handover==="persönlich"?"Persönlich":"Kontaktlos vor der Tür"}</dd>
-    ${fee?`<dt>Bezahlung</dt><dd>${l.payment==="paypal"?"PayPal":"Bar"} (${eur(fee)} fürs Altglas)</dd>`:""}
     ${l.note?`<dt>Hinweis</dt><dd style="font-weight:400">${esc(l.note)}</dd>`:""}
   </dl>
+  ${showAddr&&l.spotPhoto?`<div class="card stack"><h3>Ablageort</h3><img class="photo-prev" src="${esc(l.spotPhoto)}" alt="Foto vom Ablageort"></div>`:""}
+  ${l.status==="offen"&&!iAmOwner?`<div class="tiny muted" style="padding:0 4px">Nach dem Annehmen siehst du die Adresse${l.handover==="kontaktlos"?" und, falls vorhanden, ein Foto vom Ablageort":""}.</div>`:""}
+  ${showAddr&&l.pickupPhoto?`<div class="card stack"><h3>Abholfoto</h3><img class="photo-prev" src="${esc(l.pickupPhoto)}" alt="Foto bei der Abholung"></div>`:""}
   <div id="dmap" class="dmap" aria-label="Karte"></div>
   <a class="maplink" href="${amaps(showAddr?l.street+", Stuttgart":"Stuttgart-"+l.district)}" target="_blank" rel="noopener"><span class="mi">${I.map}</span><span><b>${showAddr?"Route in Apple Karten":"Stadtteil in Apple Karten"}</b><br><span class="tiny muted">${showAddr?esc(l.street)+", Stuttgart":"Stuttgart-"+esc(l.district)}</span></span><span class="chev">${I.chev}</span></a>
   ${other?`<button class="card person" style="text-align:left;width:100%" data-action="profile" data-id="${other.id}">${avatar(other)}<span style="flex:1"><b>${esc(other.name)}</b><br><span class="tiny muted">${iAmOwner?"Sammler":"Gibt ab"} · ${esc(other.district)}</span><br>${ratingLine(other)}</span></button>`:""}
@@ -842,7 +891,7 @@ function rerenderKeepScroll(){const y=window.scrollY;render();window.scrollTo(0,
 
 function acceptListing(l,collectorId){
   l.status="angenommen";l.collectorId=collectorId;
-  addMsg(l.id,"sys",`${U(collectorId).name} hat die Abholung übernommen.`);
+  addMsg(l.id,"sys",`${shortName(S.users[collectorId].name)} hat die Abholung übernommen${l.eta?` und kommt ca. um ${l.eta} Uhr`:""}.`);
 }
 function completeIfPaid(l){l.status="abgeschlossen";l.paid=true;addMsg(l.id,"sys","Abholung abgeschlossen.")}
 
@@ -863,8 +912,9 @@ function scheduleSims(){
     if(l.ownerId===S.session&&l.status==="offen"){
       later("acc-"+l.id,7000,()=>{if(l.status!=="offen")return;const cands=["u4","u3"].filter(id=>id!==S.session);
         const c=cands.sort((a,b)=>km(DISTRICTS[U(a).district],l.pos)-km(DISTRICTS[U(b).district],l.pos))[0];
-        acceptListing(l,c);addMsg(l.id,c,`Hallo ${U(l.ownerId).name.split(" ")[0]}! Ich übernehme gern. ${l.when} passt mir. Bis dann!`);
-        toast(`${I.check.replace('<svg','<svg width="18" height="18"')} ${esc(U(c).name)} holt dein Leergut ab`);});
+        const eo=etaOptions(l);l.eta=eo[Math.min(2,eo.length-1)];
+        acceptListing(l,c);addMsg(l.id,c,`Hallo ${U(l.ownerId).name.split(" ")[0]}! Ich übernehme gern und bin ca. um ${l.eta} Uhr da. Bis dann!`);
+        toast(`${I.check.replace('<svg','<svg width="18" height="18"')} ${esc(U(c).name)} holt dein Leergut ab (ca. ${l.eta} Uhr)`);});
     }
     // Eigene angenommene Anfrage mit Bot-Sammler: Bot holt ab
     if(l.ownerId===S.session&&l.status==="angenommen"&&isBot(l.collectorId)){
@@ -898,17 +948,25 @@ document.addEventListener("click",async e=>{
     case"pay":captureDraft();ui.draft.payment=v;rerenderKeepScroll();break;
     case"day":captureDraft();ui.draft.day=Number(v);rerenderKeepScroll();break;
     case"hand":captureDraft();ui.draft.handover=v;rerenderKeepScroll();break;
+    case"bag":captureDraft();ui.draft.bag=v;ui.draft.glasFee=DEFAULT_FEE[v];rerenderKeepScroll();break;
+    case"dmode":captureDraft();ui.draft.depositMode=v;rerenderKeepScroll();break;
+    case"rmspot":captureDraft();ui.draft.spot=null;rerenderKeepScroll();break;
     case"rmphoto":captureDraft();ui.draft.photo=null;rerenderKeepScroll();break;
     case"publish":publish();break;
-    case"accept":{const l=LS(id);acceptListing(l,S.session);save();
+    case"accept":etaSheet(LS(id));break;
+    case"etasheet":etaSheet(LS(id),true);break;
+    case"doseteta":{const l=LS(id);l.eta=$("#eta-sel").value;addMsg(id,"sys",`Neue Ankunftszeit: ca. ${l.eta} Uhr.`);save();closeSheet();toast("Ankunftszeit gespeichert");rerenderKeepScroll();break}
+    case"doaccept":{const l=LS(id);l.eta=el.dataset.none?null:($("#eta-sel")?.value||null);acceptListing(l,S.session);save();closeSheet();
       later("ownerhi-"+id,2200,()=>{addMsg(id,l.ownerId,`Danke, ${me().name.split(" ")[0]}! Adresse: ${l.street}. ${l.handover==="kontaktlos"?"Steht vor der Tür.":"Klingel einfach."}`);toast(`${I.chat.replace('<svg','<svg width="18" height="18"')} ${esc(U(l.ownerId).name)} hat geantwortet`)});
       toast(`${I.check.replace('<svg','<svg width="18" height="18"')} Abholung übernommen. Die Adresse ist jetzt sichtbar.`);rerenderKeepScroll();break}
     case"release":{const l=LS(id);l.status="offen";addMsg(id,"sys",`${me().name} hat die Abholung wieder freigegeben.`);l.collectorId=null;save();toast("Abholung freigegeben");go("home");break}
     case"delete":{S.listings=S.listings.filter(l=>l.id!==id);delete S.chats[id];save();toast("Anfrage gelöscht");go("home");break}
-    case"picked":{const l=LS(id);l.status="abgeholt";addMsg(id,"sys","Als abgeholt markiert.");save();rerenderKeepScroll();
-      const fee=feeValue(l);
+    case"picked":pickDraft=null;pickedSheet(LS(id));break;
+    case"dopicked":{const l=LS(id);l.status="abgeholt";l.pickupPhoto=pickDraft?pickDraft.url:null;pickDraft=null;addMsg(id,"sys","Als abgeholt markiert"+(l.pickupPhoto?" (mit Foto).":"."));save();closeSheet();rerenderKeepScroll();
+      const st=settle(l),fee=st.giverPays;
       later("paid-"+id,2600,()=>{const o=U(l.ownerId);
-        if(fee)addMsg(id,l.ownerId,l.payment==="paypal"?`Danke! Hab dir ${eur(fee)} per PayPal geschickt.`:`Danke! Die ${eur(fee)} hast du ja bar bekommen.`);
+        if(st.colPays)addMsg(id,l.ownerId,`Danke, die ${eur(st.colPays)} Pfand sind angekommen!`);
+        else if(fee)addMsg(id,l.ownerId,l.payment==="paypal"?`Danke! Hab dir ${eur(fee)} per PayPal geschickt.`:`Danke! Die ${eur(fee)} hast du ja bar bekommen.`);
         else addMsg(id,l.ownerId,"Vielen Dank fürs Abholen!");
         completeIfPaid(l);me().ratings.push({from:o.id,stars:5,text:"Schnell und freundlich, gerne wieder!",t:now()});l.ownerRated=true;
         toast(`${esc(o.name)} hat bestätigt${fee?" und bezahlt":""}. Du hast ${eur(totalValue(l))} verdient!`);});
@@ -949,6 +1007,8 @@ document.addEventListener("change",e=>{
   if((e.target.id==="n-from"||e.target.id==="n-to")&&ui.draft){captureDraft();const d=ui.draft;
     if(d.to<=d.from){const i=TIMES.indexOf(d.from);d.to=TIMES[Math.min(i+4,TIMES.length-1)]}
     rerenderKeepScroll();return}
+  if(e.target.id==="spotphoto"&&e.target.files[0]){captureDraft();compress(e.target.files[0]).then(url=>{ui.draft.spot=url;rerenderKeepScroll()}).catch(()=>toast("Foto konnte nicht geladen werden."))}
+  if(e.target.id==="pickphoto"&&e.target.files[0]){const lid=$('[data-action="dopicked"]')?.dataset.id;compress(e.target.files[0]).then(url=>{pickDraft={url};const l=LS(lid);l&&pickedSheet(l)}).catch(()=>toast("Foto konnte nicht geladen werden."))}
   if(e.target.id==="photo"&&e.target.files[0]){captureDraft();compress(e.target.files[0]).then(url=>{ui.draft.photo=url;rerenderKeepScroll()}).catch(()=>toast("Foto konnte nicht geladen werden."))}
   if(e.target.dataset.field&&ui.draft)ui.draft[e.target.dataset.field]=e.target.value;
 });
@@ -960,21 +1020,45 @@ function publish(){
   if(!d.street.trim()){ui.newErr="Bitte gib Straße und Hausnummer an.";rerenderKeepScroll();$("#n-street")?.focus();return}
   if(slotError(d)){ui.newErr=slotError(d);rerenderKeepScroll();return}
   ui.newErr="";
-  const l={id:uid("l"),ownerId:S.session,createdAt:now(),items:{...d.items},glasFee:d.glasFee,photo:d.photo,district:d.district,street:d.street.trim(),pos:jitter(DISTRICTS[d.district]),when:fmtWhen(whenKey(d)),handover:d.handover,payment:d.payment,note:d.note.trim(),status:"offen",collectorId:null,ownerRated:false,collectorRated:false,paid:false};
+  const l={id:uid("l"),ownerId:S.session,createdAt:now(),items:{...d.items},glasFee:d.items.glas?d.glasFee:0,bag:d.items.glas?d.bag:null,depositMode:pfandValue({items:d.items})?d.depositMode:"collector",spotPhoto:d.handover==="kontaktlos"?d.spot:null,whenRaw:whenKey(d),photo:d.photo,district:d.district,street:d.street.trim(),pos:jitter(DISTRICTS[d.district]),when:fmtWhen(whenKey(d)),handover:d.handover,payment:d.payment,note:d.note.trim(),status:"offen",collectorId:null,ownerRated:false,collectorRated:false,paid:false};
   S.listings.unshift(l);save();ui.draft=null;
   toast(`${I.check.replace('<svg','<svg width="18" height="18"')} Anfrage veröffentlicht. Wir suchen einen Sammler …`);
   go("detail",{id:l.id,from:{name:"home"}});scheduleSims();
 }
 
+/* ---------- Annehmen mit Ankunftszeit, Abholen mit Foto, Bezahlen ---------- */
+function etaSheet(l,change){
+  sheet(`<h2>${change?"Ankunftszeit ändern":"Abholung übernehmen"}</h2>
+    <p class="muted" style="margin:0">${esc(l.when)}. ${change?"":"Sag "+esc(U(l.ownerId).name.split(" ")[0])+", wann du ungefähr da bist."}</p>
+    ${etaSelect(l,l.eta)}
+    <button class="btn block" data-action="${change?"doseteta":"doaccept"}" data-id="${l.id}">${I.check} ${change?"Speichern":"Übernehmen"}</button>
+    ${change?"":`<button class="btn outline block" data-action="doaccept" data-id="${l.id}" data-none="1">Ohne Uhrzeit übernehmen</button>`}`);
+}
+let pickDraft=null;
+function pickedSheet(l){
+  const o=U(l.ownerId),s=settle(l);
+  sheet(`<h2>Als abgeholt markieren</h2>
+    <label class="photo-drop" for="pickphoto">${pickDraft?`<img class="photo-prev" src="${pickDraft.url}" alt="Abholfoto">`:`${I.camera}<span><b>Abholfoto <span class="muted" style="font-weight:400">(optional)</span></b><br><span class="small muted">Zeigt ${esc(o.name.split(" ")[0])}, dass alles mitgenommen wurde.</span></span>`}</label>
+    <input id="pickphoto" type="file" accept="image/*" hidden>
+    ${s.colPays?`<div class="card small" style="background:var(--glass-strong)">Denk dran: Du gibst ${esc(o.name.split(" ")[0])} <b>${eur(s.colPays)}</b> Pfand zurück (${l.payment==="paypal"?"PayPal":"bar"}).</div>`:""}
+    <button class="btn block" data-action="dopicked" data-id="${l.id}">${I.check} Abgeholt</button>`);
+}
+async function uploadPhoto(blob,name){
+  const path=`${S.session}/${name}-${Date.now()}.jpg`;
+  const {error}=await sb.storage.from("photos").upload(path,blob,{contentType:"image/jpeg",upsert:false});if(error)throw error;
+  return sb.storage.from("photos").getPublicUrl(path).data.publicUrl;
+}
 function paySheet(l){
-  const c=U(l.collectorId),fee=feeValue(l);
-  if(!fee){completeIfPaid(l);save();rerenderKeepScroll();rateSheet(l);return}
-  const link=c.paypal?`https://www.paypal.com/paypalme/${encodeURIComponent(c.paypal)}/${fee.toFixed(2)}EUR`:null;
-  sheet(`<h2>${eur(fee)} an ${esc(c.name.split(" ")[0])} zahlen</h2>
-    <p class="muted" style="margin:0">Vergütung für ${l.items.glas} Beutel Altglas. Das Pfand behält ${esc(c.name.split(" ")[0])} automatisch.</p>
-    ${l.payment==="paypal"?(link?`<a class="btn block" href="${link}" target="_blank" rel="noopener">Mit PayPal zahlen</a><div class="tiny muted">Öffnet paypal.me/${esc(c.paypal)}. In der Demo bitte nichts bezahlen.</div>`:`<div class="card small">${esc(c.name)} hat noch keinen PayPal-Namen hinterlegt. Bitte bar zahlen.</div>`)
-      :`<div class="card small">Vereinbart ist Barzahlung bei der Übergabe.</div>`}
-    <button class="btn ${l.payment==="paypal"?"ghost":""} block" data-action="paid" data-id="${l.id}">${I.check} ${l.payment==="paypal"?"Ich habe bezahlt":"Bar bezahlt"}</button>`);
+  const c=U(l.collectorId),s=settle(l),cf=esc(c.name.split(" ")[0]);
+  if(s.colPays){sheet(`<h2>${eur(s.colPays)} Pfand erhalten?</h2><p class="muted" style="margin:0">${cf} gibt dir dein Pfand ${l.payment==="paypal"?"per PayPal":"bar"} zurück. Bestätige, sobald du es hast.</p>
+    <button class="btn block" data-action="paid" data-id="${l.id}">${I.check} Pfand erhalten, Abholung bestätigen</button>`);return}
+  if(!s.giverPays){sheet(`<h2>Abholung bestätigen?</h2><p class="muted" style="margin:0">${cf} hat dein Leergut abgeholt.${s.pf?" Das Pfand ist "+cf+"s Bezahlung.":""}</p><button class="btn block" data-action="paid" data-id="${l.id}">${I.check} Bestätigen</button>`);return}
+  const link=c.paypal?`https://www.paypal.com/paypalme/${encodeURIComponent(c.paypal)}/${s.giverPays.toFixed(2)}EUR`:null;
+  sheet(`<h2>${eur(s.giverPays)} an ${cf} zahlen</h2>
+    <p class="muted" style="margin:0">Vergütung fürs Altglas (${eur(s.fee)})${s.pf?(l.depositMode==="collector"?`, abzüglich ${eur(s.pf)} Pfand, das ${cf} behält`:`, verrechnet mit deinen ${eur(s.pf)} Pfand`):""}.</p>
+    ${l.payment==="paypal"?(link?`<a class="btn block" href="${link}" target="_blank" rel="noopener">Mit PayPal zahlen</a><div class="tiny muted">Öffnet paypal.me/${esc(c.paypal)} mit dem Betrag. Komm danach hierher zurück.</div>`:`<div class="card small" style="background:var(--glass-strong)">${esc(c.name)} hat noch keinen PayPal-Namen hinterlegt. Bitte bar zahlen oder im Chat nachfragen.</div>`)
+      :`<div class="card small" style="background:var(--glass-strong)">Vereinbart ist Barzahlung bei der Übergabe.</div>`}
+    <button class="btn ${l.payment==="paypal"&&link?"ghost":""} block" data-action="paid" data-id="${l.id}">${I.check} ${l.payment==="paypal"?"Ich habe bezahlt":"Bar bezahlt"}</button>`);
 }
 let rating={stars:0};
 function rateSheet(l){

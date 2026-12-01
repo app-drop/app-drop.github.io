@@ -8,10 +8,19 @@ Uni-Projekt (Entrepreneurial Thinking). Drop verbindet Leute, die Pfandflaschen 
 ## Aufbau
 - `index.html` – die App (HTML, CSS, JavaScript in einer Datei)
 - `demo.html` – Demo-Version mit Beispieldaten, speichert nur auf dem Gerät
-- `supabase/schema.sql` – Datenbank: Tabellen, Sicherheitsregeln, Abläufe
+- `supabase/schema.sql` – Datenbank: Tabellen, Sicherheitsregeln, Abläufe (komplett, für Neueinrichtung)
+- `supabase/update-2026-12-feedback.sql` – Update für bestehende Datenbanken: Pfand-Modell, Beutelgrößen, Ablage-/Abholfoto, Ankunftszeit, Kurznamen
 - Backend: [Supabase](https://supabase.com) (Konten, Datenbank, Foto-Speicher, Live-Updates)
 - Karte: [Leaflet](https://leafletjs.com) mit Kartendaten von © OpenStreetMap-Mitwirkenden
 - Adresssuche: OpenStreetMap Nominatim
 
 ## Datenschutz im Ablauf
 Die genaue Adresse steht in einer eigenen Tabelle und ist nur für Abgeber und den Sammler sichtbar, der die Abholung angenommen hat. Auf der Karte erscheint für alle anderen nur ein ungefährer Punkt (± 250 m).
+
+## Feedback-Update (Dezember 2026)
+Aus den Gesprächen in Deliverable 3 umgesetzt:
+1. **Pfand-Modell wählbar:** Sammler behält das Pfand (verrechnet mit der Altglas-Vergütung) oder gibt es zurück.
+2. **Altglas zuerst, Beutelgrößen** S/M/L (10/20/35 Liter) mit Preisvorschlag pro Beutel.
+3. **Foto vom Ablageort** (wie beim Paketdienst) und optionales **Abholfoto** des Sammlers.
+4. **Geschätzte Ankunftszeit** beim Annehmen, später änderbar.
+5. **Weniger persönliche Daten:** Andere sehen nur „Vorname N.“, der volle Name ist nur für einen selbst sichtbar.
