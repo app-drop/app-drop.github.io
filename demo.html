@@ -144,6 +144,10 @@ textarea.input{min-height:84px;resize:vertical}
 .stepper .ctl{display:flex;align-items:center;background:var(--surface-2);border-radius:9px;padding:2px}
 .stepper .ctl button{width:44px;height:32px;border-radius:7px;border:0;background:transparent;font-size:22px;font-weight:400;line-height:1;display:flex;align-items:center;justify-content:center;color:var(--ink)}
 .stepper .ctl button:active{background:var(--surface)}
+.stepnum{width:52px;text-align:center;border:0;background:transparent;font-weight:600;font-size:17px;font-variant-numeric:tabular-nums;color:var(--ink);padding:4px 0;-moz-appearance:textfield;appearance:textfield}
+.stepnum::-webkit-outer-spin-button,.stepnum::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.stepnum:focus{outline:none;background:color-mix(in srgb,var(--brand) 12%,transparent);border-radius:7px}
+.stepper .ctl button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .stepper .ctl output{min-width:38px;text-align:center;font-weight:600;font-size:17px;font-variant-numeric:tabular-nums}
 .choice{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
 .choice button{border:0;background:var(--surface-2);border-radius:12px;padding:12px;text-align:left;font-weight:600;font-size:15px;display:flex;flex-direction:column;gap:2px}
@@ -745,7 +749,7 @@ function renderNew(){
   const tmp={items:d.items,glasFee:d.glasFee,depositMode:d.depositMode};
   const s=settle(tmp),b=BAGS[d.bag];
   const st=(k,lab,sub)=>`<div class="stepper"><div><div style="font-weight:600">${lab}</div><div class="tiny muted">${sub}</div></div>
-    <div class="ctl"><button type="button" data-action="step" data-k="${k}" data-d="${k==="einweg"||k==="mehrweg"?-5:-1}" aria-label="${lab} weniger">−</button><output aria-live="polite">${d.items[k]}</output><button type="button" data-action="step" data-k="${k}" data-d="${k==="einweg"||k==="mehrweg"?5:1}" aria-label="${lab} mehr">+</button></div></div>`;
+    <div class="ctl"><button type="button" data-action="step" data-k="${k}" data-d="-1" aria-label="${lab} weniger">−</button><input class="stepnum" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="${ITEM_MAX[k]}" data-item="${k}" value="${d.items[k]}" aria-label="${lab} Anzahl"><button type="button" data-action="step" data-k="${k}" data-d="1" aria-label="${lab} mehr">+</button></div></div>`;
   const money=moneyFlows(s);
   return `<div class="topbar"><button class="iconbtn" data-action="back" aria-label="Zurück">${I.back}</button><h2 style="flex:1">${ui.editId?"Anfrage bearbeiten":"Abholung anfragen"}</h2></div>
   <section class="card stack"><h3>Altglas</h3>
@@ -754,7 +758,7 @@ function renderNew(){
     <div class="f"><span>Vergütung pro Beutel (${b.label})</span><div class="choice" role="group" aria-label="Vergütung pro Beutel">${b.fees.map(v=>`<button type="button" data-action="fee" data-v="${v}" aria-pressed="${d.glasFee===v}">${eur(v)}<small>${v===DEFAULT_FEE[d.bag]?"Vorschlag":"pro Beutel"}</small></button>`).join("")}</div></div>`:""}
   </section>
   <section class="card stack"><h3>Pfandflaschen & Kisten <span class="tiny muted" style="font-weight:400">optional</span></h3>
-    <div>${st("einweg","Einwegflaschen & Dosen","0,25 € Pfand · +5 pro Tipp")}${st("mehrweg","Mehrwegflaschen","meist 0,08–0,15 € · +5 pro Tipp")}${st("kisten","Getränkekisten","1,50 € Kistenpfand")}</div>
+    <div>${st("einweg","Einwegflaschen & Dosen","0,25 € Pfand")}${st("mehrweg","Mehrwegflaschen","meist 0,08–0,15 € Pfand")}${st("kisten","Getränkekisten","1,50 € Kistenpfand")}</div>
   </section>
   ${s.pf?`<section class="card stack"><h3>Was passiert mit dem Pfand (${eur(s.pf)})?</h3>
     <div class="choice" role="group" aria-label="Pfand-Regel">
@@ -1030,6 +1034,21 @@ document.addEventListener("click",e=>{
   if(!e.target.closest(".addr"))showSugg([]);
 });
 
+/* ---------- Zähler: Einerschritte, Zahl eintippen, gedrückt halten ---------- */
+const ITEM_MAX={einweg:2000,mehrweg:2000,kisten:200,glas:200};
+function clampItem(k,v){v=Math.round(Number(v)||0);return Math.min(ITEM_MAX[k],Math.max(0,v))}
+let stepHeld=false,stepTimer=null,stepInt=null;
+function stopStep(){clearTimeout(stepTimer);clearInterval(stepInt);stepTimer=stepInt=null;if(stepHeld)rerenderKeepScroll()}
+document.addEventListener("pointerdown",e=>{const b=e.target.closest('[data-action="step"]');if(!b||!ui.draft)return;stepHeld=false;
+  const k=b.dataset.k,dd=Number(b.dataset.d),inp=b.parentElement.querySelector(".stepnum");
+  stepTimer=setTimeout(()=>{stepHeld=true;let n=0;stepInt=setInterval(()=>{n++;const inc=n>15?5:1;
+    ui.draft.items[k]=clampItem(k,ui.draft.items[k]+dd*inc);if(inp)inp.value=ui.draft.items[k]},90)},400)});
+["pointerup","pointercancel","pointerleave"].forEach(t=>document.addEventListener(t,e=>{if(stepTimer||stepInt){if(t==="pointerleave"&&!e.target.closest?.('[data-action="step"]'))return;stopStep()}},true));
+document.addEventListener("contextmenu",e=>{if(e.target.closest('[data-action="step"]'))e.preventDefault()});
+document.addEventListener("input",e=>{const k=e.target.dataset&&e.target.dataset.item;if(k&&ui.draft&&e.target.value!=="")ui.draft.items[k]=clampItem(k,e.target.value)});
+document.addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.item;if(k&&ui.draft){captureDraft();ui.draft.items[k]=clampItem(k,e.target.value);rerenderKeepScroll()}});
+document.addEventListener("focusin",e=>{if(e.target.classList&&e.target.classList.contains("stepnum"))setTimeout(()=>e.target.select(),0)});
+
 /* ---------- Event handling ---------- */
 document.addEventListener("click",async e=>{
   const el=e.target.closest("[data-action]");if(!el)return;
@@ -1051,7 +1070,7 @@ document.addEventListener("click",async e=>{
     case"open":go("detail",{id,from:{...view}});break;
     case"profile":go("profile",{id,from:{...view}});break;
     case"chat":go("chat",{id,from:{...view}});break;
-    case"step":{const d=ui.draft,k=el.dataset.k;captureDraft();d.items[k]=Math.max(0,d.items[k]+Number(el.dataset.d));rerenderKeepScroll();break}
+    case"step":{if(stepHeld){stepHeld=false;break}const d=ui.draft,k=el.dataset.k;captureDraft();d.items[k]=clampItem(k,d.items[k]+Number(el.dataset.d));rerenderKeepScroll();break}
     case"fee":captureDraft();ui.draft.glasFee=Number(v);rerenderKeepScroll();break;
     case"pay":captureDraft();ui.draft.payment=v;rerenderKeepScroll();break;
     case"day":captureDraft();ui.draft.day=Number(v);rerenderKeepScroll();break;
