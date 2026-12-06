@@ -435,7 +435,7 @@ const DISTRICTS={
 const AV_COLORS=["#0B6E4F","#2364AA","#8E4CC2","#C2571A","#1F8A70","#B23A62","#5B6B12","#3D5A80"];
 const STEPS=["offen","angenommen","abgeholt","abgeschlossen"];
 const STEP_LABEL={offen:"Offen",angenommen:"Angenommen",abgeholt:"Abgeholt",abgeschlossen:"Erledigt"};
-const STORE_KEY="drop-demo-v3";
+const STORE_KEY="drop-demo-v4";
 
 /* ---------- Helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -471,15 +471,15 @@ function seed(){
   const pos=d=>jitter(DISTRICTS[d]);
   const listings=[
     L({id:"l1",ownerId:"u2",createdAt:t-40*MIN,items:{einweg:0,mehrweg:24,kisten:2,glas:2},glasFee:3.5,bag:"gross",district:"Degerloch",street:"Epplestraße 12",pos:pos("Degerloch"),when:"Heute, 16–19 Uhr",handover:"persönlich",payment:"bar",note:"Bitte klingeln, 2. Stock. Die Kisten sind mir zu schwer."}),
-    L({id:"l2",ownerId:"u6",createdAt:t-2*HOUR,items:{einweg:30,mehrweg:0,kisten:0,glas:1},glasFee:1,bag:"klein",district:"Süd",street:"Böblinger Str. 88",pos:pos("Süd"),when:"Morgen, 8–12 Uhr",handover:"kontaktlos",payment:"paypal",note:"Steht in zwei Tüten neben der Haustür."}),
+    L({id:"l2",ownerId:"u6",createdAt:t-2*HOUR,items:{einweg:12,mehrweg:0,kisten:0,glas:0},glasFee:0,photo:"img/demo-pfand.jpg",district:"Süd",street:"Böblinger Str. 88",pos:pos("Süd"),when:"Morgen, 8–12 Uhr",handover:"kontaktlos",payment:"bar",note:"Papiertüte mit Flaschen und Dosen steht neben der Haustür."}),
     L({id:"l3",ownerId:"u5",createdAt:t-5*HOUR,items:{einweg:12,mehrweg:20,kisten:1,glas:3},glasFee:2,bag:"mittel",depositShare:50,district:"Feuerbach",street:"Stuttgarter Str. 40",pos:pos("Feuerbach"),when:"Samstag, 10–14 Uhr",handover:"persönlich",payment:"bar"}),
     L({id:"l4",ownerId:"u7",createdAt:t-25*MIN,items:{einweg:45,mehrweg:0,kisten:0,glas:0},district:"Ost",street:"Neckarstraße 150",pos:pos("Ost"),when:"Heute, 18–21 Uhr",handover:"kontaktlos",payment:"bar",note:"Nur Dosen und PET-Flaschen."}),
     L({id:"l7",ownerId:"u8",createdAt:t-3*HOUR,items:{einweg:0,mehrweg:10,kisten:0,glas:4},glasFee:2,bag:"mittel",district:"Bad Cannstatt",street:"Marktstraße 7",pos:pos("Bad Cannstatt"),when:"Morgen, 14–17 Uhr",handover:"persönlich",payment:"paypal",note:"Erdgeschoss, ich öffne gern."}),
-    L({id:"l5",ownerId:"u1",createdAt:t-1*DAY,items:{einweg:18,mehrweg:0,kisten:0,glas:2},glasFee:1,bag:"klein",eta:"19:30",district:"West",street:"Bebelstraße 21",pos:pos("West"),when:"Heute, 19–21 Uhr",handover:"persönlich",payment:"paypal",status:"angenommen",collectorId:"u3"}),
+    L({id:"l5",ownerId:"u1",createdAt:t-1*DAY,items:{einweg:0,mehrweg:0,kisten:0,glas:1},glasFee:3.5,bag:"gross",photo:"img/demo-altglas.jpg",eta:"19:30",district:"West",street:"Bebelstraße 21",pos:pos("West"),when:"Heute, 19–21 Uhr",handover:"kontaktlos",payment:"paypal",note:"Gestreifte Tasche mit Gläsern, Öl-, Sekt- und Bierflaschen steht rechts neben der Haustür.",status:"angenommen",collectorId:"u3"}),
     L({id:"l6",ownerId:"u1",createdAt:t-7*DAY,items:{einweg:22,mehrweg:12,kisten:1,glas:1},glasFee:1,bag:"klein",district:"West",street:"Bebelstraße 21",pos:pos("West"),when:"Letzte Woche",handover:"persönlich",payment:"bar",status:"abgeschlossen",collectorId:"u4",ownerRated:true,collectorRated:true,paid:true}),
   ];
   const chats={
-    l5:[{from:"sys",text:"Lea Brandt hat die Abholung übernommen.",t:t-20*HOUR},{from:"u3",text:"Hi Anna! Ich komme heute zwischen 19 und 20 Uhr mit dem Lastenrad vorbei.",t:t-20*HOUR+MIN},{from:"u1",text:"Perfekt, danke! Klingel bei Keller.",t:t-19*HOUR}],
+    l5:[{from:"sys",text:"Lea Brandt hat die Abholung übernommen.",t:t-20*HOUR},{from:"u3",text:"Hi Anna! Ich komme heute zwischen 19 und 20 Uhr mit dem Lastenrad vorbei.",t:t-20*HOUR+MIN},{from:"u1",text:"Perfekt, danke! Die Tasche steht rechts neben der Haustür.",t:t-19*HOUR}],
     l6:[{from:"sys",text:"Mehmet Yılmaz hat die Abholung übernommen.",t:t-7*DAY},{from:"u4",text:"Bin in 15 Minuten da.",t:t-7*DAY+10*MIN},{from:"sys",text:"Abholung abgeschlossen.",t:t-7*DAY+HOUR}],
   };
   return {v:1,users,listings,chats,session:null,lastRead:{l5:t-19*HOUR,l6:t}};
