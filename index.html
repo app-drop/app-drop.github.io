@@ -370,6 +370,40 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   :root{--glass:rgba(255,255,255,.92);--glass-strong:#fff}
 }
+/* ===== Smooth: Übergänge, Skeletons, Pull-to-Refresh, Adressvorschläge ===== */
+main.anim-push{animation:pushIn .24s cubic-bezier(.2,.8,.2,1)}
+main.anim-pop{animation:popIn .24s cubic-bezier(.2,.8,.2,1)}
+main.anim-fade{animation:fadeUp .2s ease}
+@keyframes pushIn{from{opacity:.0;transform:translateX(26px)}to{opacity:1;transform:none}}
+@keyframes popIn{from{opacity:.0;transform:translateX(-26px)}to{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.sk{background:linear-gradient(90deg,color-mix(in srgb,var(--glass-strong) 60%,transparent) 0%,color-mix(in srgb,var(--glass-strong) 100%,transparent) 50%,color-mix(in srgb,var(--glass-strong) 60%,transparent) 100%);background-size:200% 100%;animation:shimmer 1.2s linear infinite;border-radius:14px}
+@keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+.skrow{display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center;padding:12px 14px}
+.skrow .a{width:64px;height:64px;border-radius:16px}
+.skrow .b{display:flex;flex-direction:column;gap:8px}
+.skrow .b span{height:12px;border-radius:6px}
+#ptr{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));z-index:70;width:40px;height:40px;margin-left:-20px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:var(--glass-strong);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--glass-edge);box-shadow:var(--glass-hi),0 6px 20px rgba(0,0,0,.15);
+  transform:translateY(-70px);opacity:0;pointer-events:none;color:var(--brand)}
+#ptr svg{width:22px;height:22px}
+#ptr.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.addr{position:relative}
+.sugg{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;border-radius:16px;overflow:hidden;background:var(--glass-strong);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--glass-edge);box-shadow:var(--glass-hi),0 12px 30px rgba(0,0,0,.18)}
+.sugg button{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:0;background:transparent;padding:11px 14px;font-size:15px;color:var(--ink)}
+.sugg button+button{border-top:1px solid var(--glass-line)}
+.sugg button:active,.sugg button:focus-visible{background:color-mix(in srgb,var(--brand) 10%,transparent)}
+.sugg button svg{width:18px;height:18px;flex:none;color:var(--brand);margin-top:2px}
+.sugg small{display:block;color:var(--muted);font-size:13px}
+.sugg .attr{font-size:11px;color:var(--muted);padding:6px 14px;border-top:1px solid var(--glass-line)}
+.addr-ok{font-size:13px;color:var(--brand);display:flex;gap:6px;align-items:center}
+.addr-ok svg{width:14px;height:14px}
+.dangerzone{border-color:color-mix(in srgb,var(--danger) 35%,var(--glass-edge))!important}
+:root{--blur:saturate(170%) blur(16px)}
+@media (prefers-reduced-transparency:reduce){
+  :root{--glass:var(--surface);--glass-strong:var(--surface);--blur:none}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -377,6 +411,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 <div class="app" id="app"></div>
 <div id="layer"></div>
 <div id="tut"></div>
+<div id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4"/></svg></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
@@ -439,6 +474,7 @@ function jitter(c){return [c[0]+(Math.random()-.5)*0.008,c[1]+(Math.random()-.5)
 /* ---------- Supabase ---------- */
 const SUPABASE_URL="https://tsrzmroyafbunipqmoso.supabase.co";
 const SUPABASE_KEY="sb_publishable_dijc9NOC8caO9U2G1wH49Q_q2jXP5I5";
+let recoveryMode=/type=recovery/.test(location.hash);
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 /* ---------- Store (Zwischenspeicher der Daten aus Supabase) ---------- */
@@ -564,7 +600,7 @@ function etaSelect(l,cur){const o=etaOptions(l);return `<label class="f" for="et
 /* ---------- View state ---------- */
 let view={name:"home"};
 let ui={exploreMode:"list",filter:"alle",mapSel:null,draft:null};
-function go(name,extra={}){view=Object.assign({name},extra);render();window.scrollTo(0,0)}
+function go(name,extra={},isBack=false){const prev=view;view=Object.assign({name},extra);pendingAnim=animFor(prev,view,isBack);render();window.scrollTo(0,0)}
 
 /* ---------- Toast & Sheet ---------- */
 let toastTimer;
@@ -596,11 +632,16 @@ function renderLogin(){
       ${loginErr?`<div class="err" role="alert">${esc(loginErr)}</div>`:""}
       ${loginInfo?`<div class="card small" role="status" style="background:var(--brand-soft)">${esc(loginInfo)}</div>`:""}
       <button class="btn block" type="submit" id="authbtn">${loginMode==="login"?"Anmelden":"Konto erstellen"}</button>
+      ${loginMode==="login"?`<button type="button" class="link" style="align-self:center;font-size:15px" data-action="login-mode" data-v="forgot">Passwort vergessen?</button>`:""}
     </form>
     <a class="maplink" href="demo.html" style="background:var(--bg)"><span class="mi" style="background:var(--brand)">${I.compass}</span><span><b>Erst mal ansehen?</b><br><span class="tiny muted">Demo mit Beispieldaten, ohne Konto</span></span><span class="chev">${I.chev}</span></a>
     <div class="demo-banner">${ic(I.info)}<span>Uni-Prototyp für Stuttgart. Mit der Anmeldung stimmst du zu, dass Name, Stadtteil und deine Anfragen für andere Nutzer sichtbar sind.</span></div>
   </div>`;
 }
+function renderSkeleton(){const row=`<div class="skrow"><span class="sk a"></span><span class="b"><span class="sk" style="width:70%"></span><span class="sk" style="width:45%"></span></span></div>`;
+  return `<main><div class="stack" style="gap:14px"><span class="sk" style="width:120px;height:14px"></span><span class="sk" style="width:180px;height:34px"></span><span class="sk" style="height:38px;border-radius:999px"></span></div>
+  <div class="sk" style="height:170px;border-radius:28px"></div><div class="tiles"><span class="sk" style="height:76px;border-radius:22px"></span><span class="sk" style="height:76px;border-radius:22px"></span><span class="sk" style="height:76px;border-radius:22px"></span></div>
+  <div class="group">${row}${row}${row}</div></main>`}
 function renderLoading(){return `<div class="login" style="justify-content:center;align-items:center"><div class="brand" style="align-items:center"><div class="mark">${I.logo}</div><p>Lädt …</p></div></div>`}
 
 /* ---------- Render: Listing card ---------- */
@@ -785,7 +826,7 @@ function renderNew(){
   const st=(k,lab,sub)=>`<div class="stepper"><div><div style="font-weight:600">${lab}</div><div class="tiny muted">${sub}</div></div>
     <div class="ctl"><button type="button" data-action="step" data-k="${k}" data-d="${k==="einweg"||k==="mehrweg"?-5:-1}" aria-label="${lab} weniger">−</button><output aria-live="polite">${d.items[k]}</output><button type="button" data-action="step" data-k="${k}" data-d="${k==="einweg"||k==="mehrweg"?5:1}" aria-label="${lab} mehr">+</button></div></div>`;
   const money=moneyFlows(s);
-  return `<div class="topbar"><button class="iconbtn" data-action="back" aria-label="Zurück">${I.back}</button><h2 style="flex:1">Abholung anfragen</h2></div>
+  return `<div class="topbar"><button class="iconbtn" data-action="back" aria-label="Zurück">${I.back}</button><h2 style="flex:1">${ui.editId?"Anfrage bearbeiten":"Abholung anfragen"}</h2></div>
   <section class="card stack"><h3>Altglas</h3>
     <div>${st("glas","Beutel Altglas","Gläser und Flaschen ohne Pfand")}</div>
     ${d.items.glas?`<div class="f"><span>Wie groß sind die Beutel?</span><div class="choice" role="group" aria-label="Beutelgröße">${Object.entries(BAGS).map(([k,v])=>`<button type="button" data-action="bag" data-v="${k}" aria-pressed="${d.bag===k}">${v.label} · ${v.liters} L<small>${v.desc.split(" · ")[1]}</small></button>`).join("")}</div></div>
@@ -811,7 +852,8 @@ function renderNew(){
   </section>
   <section class="card stack"><h3>Wo und wann?</h3>
     <label class="f" for="n-district">Stadtteil<select class="input" id="n-district" data-field="district">${Object.keys(DISTRICTS).map(x=>`<option ${x===d.district?"selected":""}>${x}</option>`).join("")}</select></label>
-    <label class="f" for="n-street">Straße und Hausnummer<input class="input" id="n-street" data-field="street" value="${esc(d.street)}" placeholder="z. B. Bebelstraße 21" autocomplete="street-address"></label>
+    <div class="addr"><label class="f" for="n-street">Straße und Hausnummer<input class="input" id="n-street" data-field="street" value="${esc(d.street)}" placeholder="z. B. Bebelstraße 21" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="addr-sugg"></label><div class="sugg" id="addr-sugg" role="listbox" hidden></div></div>
+    ${d.exact?`<div class="addr-ok" id="addr-ok">${I.check} Adresse gefunden</div>`:""}
     <div class="tiny muted">Die genaue Adresse sieht nur der Sammler, der deine Abholung annimmt.</div>
     <div class="stack" style="gap:10px"><h3 style="font-size:15px;font-weight:500">Wann soll abgeholt werden?</h3>${whenPicker(d)}</div>
     <div class="f"><span>Übergabe</span><div class="choice" role="group">
@@ -830,7 +872,7 @@ function renderNew(){
     <div class="tiny muted" style="margin-top:4px">Der Sammler verdient damit ca. ${eur(s.earn)}.${d.depositMode==="collector"&&s.pf&&s.fee?" Das Pfand wird mit der Vergütung verrechnet.":""}</div>
   </section>
   ${ui.newErr?`<div class="err" role="alert">${esc(ui.newErr)}</div>`:""}
-  <button class="btn block" data-action="publish">${I.check} Anfrage veröffentlichen</button>`;
+  <button class="btn block" data-action="publish">${I.check} ${ui.editId?"Änderungen speichern":"Anfrage veröffentlichen"}</button>`;
 }
 
 /* ---------- Render: Detail ---------- */
@@ -844,7 +886,7 @@ function renderDetail(){
   const ofirst=esc(owner.name.split(" ")[0]),cfirst=col?esc(col.name.split(" ")[0]):"";
   let actions="";
   if(l.status==="offen"&&!iAmOwner)actions=`<button class="btn block" data-action="accept" data-id="${l.id}">${I.check} Abholung übernehmen</button>`;
-  if(l.status==="offen"&&iAmOwner)actions=`${l.endsAt&&l.endsAt<now()?`<div class="card small" style="color:var(--warn)">Das Zeitfenster ist abgelaufen, Sammler sehen diese Anfrage nicht mehr. Lösche sie und stell sie mit einer neuen Zeit ein.</div>`:`<div class="card small muted">Sammler in deiner Nähe sehen deine Anfrage jetzt. Du bekommst einen Hinweis, sobald jemand annimmt.</div>`}<button class="btn danger block" data-action="delete" data-id="${l.id}">Anfrage löschen</button>`;
+  if(l.status==="offen"&&iAmOwner)actions=`${l.endsAt&&l.endsAt<now()?`<div class="card small" style="color:var(--warn)">Das Zeitfenster ist abgelaufen, Sammler sehen diese Anfrage nicht mehr. Wähle einfach eine neue Zeit.</div><button class="btn block" data-action="renew" data-id="${l.id}">${I.compass} Neue Zeit wählen</button>`:`<div class="card small muted">Sammler in deiner Nähe sehen deine Anfrage jetzt. Du bekommst einen Hinweis, sobald jemand annimmt.</div><button class="btn ghost block" data-action="edit" data-id="${l.id}">Anfrage bearbeiten</button>`}<button class="btn danger block" data-action="delete" data-id="${l.id}">Anfrage löschen</button>`;
   if(l.status==="angenommen"&&iAmCol)actions=`<button class="btn block" data-action="picked" data-id="${l.id}">${I.check} Als abgeholt markieren</button><button class="btn ghost block" data-action="etasheet" data-id="${l.id}">${I.compass} Ankunftszeit ${l.eta?"ändern":"angeben"}</button><button class="btn ghost block" data-action="chat" data-id="${l.id}">${I.chat} Nachricht an ${ofirst}</button><button class="btn danger block" data-action="release" data-id="${l.id}">Abholung abgeben</button>`;
   if(l.status==="angenommen"&&iAmOwner)actions=`<button class="btn ghost block" data-action="chat" data-id="${l.id}">${I.chat} Nachricht an ${cfirst}</button>`;
   if(l.status==="abgeholt"&&iAmOwner)actions=`<button class="btn block" data-action="paysheet" data-id="${l.id}">${s.giverPays?`Vergütung zahlen (${eur(s.giverPays)})`:s.colPays?`Pfand erhalten? (${eur(s.colPays)})`:"Abholung bestätigen"}</button>`;
@@ -855,6 +897,7 @@ function renderDetail(){
     const need=(iAmOwner&&!l.ownerRated)||(iAmCol&&!l.collectorRated);
     if(need)actions=`<button class="btn block" data-action="ratesheet" data-id="${l.id}">★ ${iAmOwner?cfirst:ofirst} bewerten</button>`;
     else if(iAmOwner||iAmCol)actions=`<div class="card small muted row">${I.check.replace('<svg','<svg width="18" height="18"')} Abgeschlossen und bewertet. Danke fürs Recyceln!</div>`;
+    if(iAmOwner)actions+=`<button class="btn ghost block" data-action="repeat" data-id="${l.id}">Nochmal anfragen</button>`;
   }
   const other=iAmOwner?col:owner;
   return `<div class="topbar"><button class="iconbtn" data-action="back" aria-label="Zurück">${I.back}</button>${pill(l.status)}</div>
@@ -931,14 +974,17 @@ function renderProfile(){
   ${own?`<section class="stack">
     <button class="btn ghost block" data-action="tutorial">${I.compass} Kurze Einführung ansehen</button>
     <button class="btn ghost block" data-action="about">${I.info} Über Drop</button>
-    <button class="btn outline block" data-action="logout">${I.logout} Abmelden</button></section>`:""}`;
+    <button class="btn ghost block" data-action="pwsheet">Passwort ändern</button>
+    <button class="btn outline block" data-action="logout">${I.logout} Abmelden</button>
+    <button class="btn danger block dangerzone" data-action="delacc" style="margin-top:12px">Konto löschen</button></section>`:""}`;
 }
 
 /* ---------- Main render ---------- */
 function render(){
   const app=$("#app");
-  if(!S.session){clearMaps();app.innerHTML=renderLogin();return}
-  if(!S.loaded||!S.users[S.session]){app.innerHTML=renderLoading();return}
+  if(recoveryMode){clearMaps();app.innerHTML=renderRecovery();return}
+  if(!S.session){clearMaps();app.innerHTML=loginMode==="forgot"?renderForgot():renderLogin();return}
+  if(!S.loaded||!S.users[S.session]){app.innerHTML=renderSkeleton();return}
   const nav=!["chat","new","detail"].includes(view.name)&&!(view.name==="profile"&&view.id&&view.id!==S.session);
   let body="";
   switch(view.name){
@@ -947,7 +993,8 @@ function render(){
   }
   const cur=view.name==="chat"?"chats":view.name;
   const tu=totalUnread();
-  app.innerHTML=`<main class="${nav?"":"nonav"}">${body}</main>${nav?`<nav class="bottom" aria-label="Hauptnavigation"><div class="in">
+  const anim=pendingAnim&&view.name!=="chat"?" anim-"+pendingAnim:"";pendingAnim="";
+  app.innerHTML=`<main class="${nav?"":"nonav"}${anim}">${body}</main>${nav?`<nav class="bottom" aria-label="Hauptnavigation"><div class="in">
     <button data-action="nav" data-v="home" ${cur==="home"?'aria-current="page"':""}>${I.home}Start</button>
     <button data-action="nav" data-v="explore" ${cur==="explore"?'aria-current="page"':""}>${I.compass}Entdecken</button>
     <button data-action="nav" data-v="new" ${cur==="new"?'aria-current="page"':""}>${I.plusc}Anfragen</button>
@@ -968,10 +1015,10 @@ document.addEventListener("click",async e=>{
   const a=el.dataset.action,v=el.dataset.v,id=el.dataset.id;
   switch(a){
     case"close-sheet":if(el.classList.contains("scrim")&&e.target!==el)break;closeSheet();break;
-    case"login-mode":loginMode=v;loginErr="";loginInfo="";render();break;
+    case"login-mode":{const em=$("#r-email")||$("#fg-email");if(em)lf.email=em.value.trim();loginMode=v;loginErr="";loginInfo="";render();break}
     case"reg-role":regRole=v;document.querySelectorAll('[data-action="reg-role"]').forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));break;
-    case"nav":if(v==="new"){ui.draft=null;ui.newErr=""}go(v);break;
-    case"back":view.from?go(view.from.name,view.from):go(view.name==="chat"?"chats":"home");break;
+    case"nav":if(v==="new"){ui.draft=null;ui.newErr="";ui.editId=null}go(v);break;
+    case"back":view.from?go(view.from.name,view.from,true):go(view.name==="chat"?"chats":"home",{},true);break;
     case"role":busy(null,async()=>{me().role=v;render();await q(sb.from("profiles").update({role:v}).eq("id",S.session))});break;
     case"emode":ui.exploreMode=v;render();break;
     case"filter":ui.filter=v;ui.mapSel=null;render();break;
@@ -986,8 +1033,8 @@ document.addEventListener("click",async e=>{
     case"hand":captureDraft();ui.draft.handover=v;rerenderKeepScroll();break;
     case"bag":captureDraft();ui.draft.bag=v;ui.draft.glasFee=DEFAULT_FEE[v];rerenderKeepScroll();break;
     case"dmode":captureDraft();ui.draft.depositMode=v;rerenderKeepScroll();break;
-    case"rmspot":captureDraft();ui.draft.spot=null;ui.draft.spotBlob=null;rerenderKeepScroll();break;
-    case"rmphoto":captureDraft();ui.draft.photo=null;ui.draft.photoBlob=null;rerenderKeepScroll();break;
+    case"rmspot":captureDraft();ui.draft.spot=null;ui.draft.spotUrl=null;ui.draft.spotBlob=null;rerenderKeepScroll();break;
+    case"rmphoto":captureDraft();ui.draft.photo=null;ui.draft.photoUrl=null;ui.draft.photoBlob=null;rerenderKeepScroll();break;
     case"publish":busy(el,publish);break;
     case"accept":etaSheet(LS(id));break;
     case"etasheet":etaSheet(LS(id),true);break;
@@ -1010,6 +1057,15 @@ document.addEventListener("click",async e=>{
       upd.paypal=upd.paypal.replace(/^https?:\/\/(www\.)?paypal\.me\//i,"").replace(/[^A-Za-z0-9_.-]/g,"");
       await q(sb.from("profiles").update(upd).eq("id",S.session));await refresh();toast("Profil gespeichert")});break;
     case"rmavatar":busy(el,async()=>{await q(sb.from("profiles").update({avatar_url:null}).eq("id",S.session));await refresh();toast("Profilbild entfernt")});break;
+    case"pwsheet":pwSheet();break;
+    case"dopw":{const a=$("#np-1").value,b2=$("#np-2").value;if(a.length<6){$("#np-err").textContent="Mindestens 6 Zeichen.";break}if(a!==b2){$("#np-err").textContent="Die Passwörter stimmen nicht überein.";break}
+      busy(el,async()=>{const {error}=await sb.auth.updateUser({password:a});if(error)throw error;closeSheet();toast(`${ic(I.check)} Passwort geändert`)});break}
+    case"delacc":deleteSheet();break;
+    case"dodelacc":{if(($("#del-confirm").value||"").trim().toUpperCase()!=="LÖSCHEN"){$("#del-err").textContent="Bitte tippe LÖSCHEN zur Bestätigung.";break}
+      busy(el,async()=>{await deleteAccount();closeSheet();toast("Dein Konto wurde gelöscht. Danke, dass du Drop ausprobiert hast.")});break}
+    case"edit":{const l=LS(id);ui.draft=draftFrom(l,true);ui.editId=id;ui.newErr="";go("new",{from:{...view}});break}
+    case"renew":{const l=LS(id);ui.draft=draftFrom(l,false);ui.draft.photo=l.photo;ui.draft.photoUrl=l.photo;ui.editId=id;ui.newErr="";go("new",{from:{...view}});break}
+    case"repeat":{const l=LS(id);ui.draft=draftFrom(l,false);ui.editId=null;ui.newErr="";go("new",{from:{...view}});toast("Angaben übernommen. Wähle ein neues Zeitfenster.");break}
     case"logout":busy(el,async()=>{await sb.auth.signOut()});break;
     case"tutorial":showTutorial();break;
     case"about":sheet(`<h2>Über Drop</h2>
@@ -1018,7 +1074,7 @@ document.addEventListener("click",async e=>{
         <li>Die genaue Adresse sieht nur, wer deine Abholung annimmt.</li>
         <li>Bezahlt wird direkt zwischen euch, bar oder per PayPal. Drop wickelt kein Geld ab.</li>
         <li>Pfandwerte: Einweg 0,25 €, Mehrweg meist 0,08 € (Glas) bis 0,15 €, Kiste 1,50 €.</li>
-        <li>Karte: © OpenStreetMap-Mitwirkende.</li>
+        <li>Karte: © OpenStreetMap-Mitwirkende. Adressvorschläge: Photon (komoot).</li>
       </ul>
       <button class="btn block" data-action="close-sheet">Verstanden</button>`);break;
   }
@@ -1058,12 +1114,30 @@ async function uploadAvatar(file){
   }catch(e){console.error(e);toast(esc(/avatar_url/.test(e.message||"")?"Profilbilder sind in der Datenbank noch nicht eingerichtet.":errText(e)))}
   finally{const b=$("#avedit");b&&b.classList.remove("busy")}
 }
+async function saveEdit(d){
+  const id=ui.editId,l=LS(id);
+  if(!l||l.status!=="offen")throw new Error("Diese Anfrage wurde gerade angenommen und kann nicht mehr bearbeitet werden.");
+  const photo_url=d.photoBlob?await uploadPhoto(d.photoBlob,"photo"):(d.photo?d.photoUrl:null);
+  const spot_photo_url=d.handover!=="kontaktlos"?null:(d.spotBlob?await uploadPhoto(d.spotBlob,"spot"):(d.spot?d.spotUrl:null));
+  const moved=d.street.trim()!==d.origStreet||d.district!==d.origDistrict;
+  let exact=d.exact,pub=l.pos;
+  if(moved){exact=d.exact||await geocode(d.street.trim(),d.district);pub=exact?fuzz(exact,250):fuzz(DISTRICTS[d.district],500)}
+  const rows=await q(sb.from("listings").update({einweg:d.items.einweg,mehrweg:d.items.mehrweg,kisten:d.items.kisten,glas:d.items.glas,
+    glas_fee:d.items.glas?d.glasFee:0,bag_size:d.items.glas?d.bag:null,deposit_mode:pfandValue({items:d.items})?d.depositMode:"collector",photo_url,district:d.district,
+    lat:pub[0],lng:pub[1],when_label:whenKey(d),handover:d.handover,payment:d.payment,note:d.note.trim()}).eq("id",id).select("id"));
+  if(!rows.length)throw new Error("Diese Anfrage wurde gerade angenommen und kann nicht mehr bearbeitet werden.");
+  await q(sb.from("listing_private").update({street:d.street.trim(),lat:exact?exact[0]:null,lng:exact?exact[1]:null,spot_photo_url}).eq("listing_id",id));
+  ui.draft=null;ui.editId=null;await loadAll();
+  toast(`${ic(I.check)} Änderungen gespeichert`);
+  go("detail",{id,from:{name:"home"}},true);
+}
 async function publish(){
   captureDraft();const d=ui.draft;
   if(!(d.items.einweg||d.items.mehrweg||d.items.kisten||d.items.glas)){ui.newErr="Bitte gib an, was abgeholt werden soll.";rerenderKeepScroll();return}
   if(!d.street.trim()){ui.newErr="Bitte gib Straße und Hausnummer an.";rerenderKeepScroll();$("#n-street")?.focus();return}
   if(slotError(d)){ui.newErr=slotError(d);rerenderKeepScroll();return}
   ui.newErr="";
+  if(ui.editId)return saveEdit(d);
   const id=crypto.randomUUID();
   let photo_url=null,spot_photo_url=null;
   if(d.spotBlob&&d.handover==="kontaktlos")spot_photo_url=await uploadPhoto(d.spotBlob,"spot");
@@ -1073,7 +1147,7 @@ async function publish(){
     if(error)throw error;
     photo_url=sb.storage.from("photos").getPublicUrl(path).data.publicUrl;
   }
-  const exact=await geocode(d.street.trim(),d.district);
+  const exact=d.exact||await geocode(d.street.trim(),d.district);
   const pub=exact?fuzz(exact,250):fuzz(DISTRICTS[d.district],500);
   await q(sb.from("listings").insert({id,owner_id:S.session,einweg:d.items.einweg,mehrweg:d.items.mehrweg,kisten:d.items.kisten,glas:d.items.glas,
     glas_fee:d.items.glas?d.glasFee:0,bag_size:d.items.glas?d.bag:null,deposit_mode:pfandValue({items:d.items})?d.depositMode:"collector",photo_url,district:d.district,lat:pub[0],lng:pub[1],when_label:whenKey(d),handover:d.handover,payment:d.payment,note:d.note.trim()}));
@@ -1136,6 +1210,19 @@ async function sendChat(text){
 document.addEventListener("submit",async e=>{
   e.preventDefault();
   if(e.target.id==="chatform"){const i=$("#chatin");const t=i.value;i.value="";sendChat(t);setTimeout(()=>$("#chatin")?.focus(),0)}
+  if(e.target.id==="forgotform"){const email=String(new FormData(e.target).get("email")||"").trim().toLowerCase();lf.email=email;
+    await busy($("#forgotbtn"),async()=>{loginErr="";loginInfo="";
+      if(!email.includes("@")){loginErr="Bitte gib eine gültige E-Mail an.";render();return}
+      const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+      if(error){loginErr=errText(error);render();return}
+      loginInfo="Falls ein Konto mit dieser E-Mail existiert, ist der Link unterwegs. Schau auch im Spam-Ordner nach.";render()});return}
+  if(e.target.id==="recoverform"){const f=new FormData(e.target),a=String(f.get("pw")||""),b2=String(f.get("pw2")||"");
+    await busy($("#recoverbtn"),async()=>{loginErr="";
+      if(a.length<6){loginErr="Das Passwort muss mindestens 6 Zeichen haben.";render();return}
+      if(a!==b2){loginErr="Die Passwörter stimmen nicht überein.";render();return}
+      const {error}=await sb.auth.updateUser({password:a});if(error){loginErr=errText(error);render();return}
+      recoveryMode=false;history.replaceState(null,"",location.pathname);toast(`${ic(I.check)} Neues Passwort gespeichert`);
+      const {data}=await sb.auth.getSession();if(data.session){S.session=null;startSession(data.session)}else render()});return}
   if(e.target.id==="authform"){
     const f=new FormData(e.target);const email=String(f.get("email")||"").trim().toLowerCase(),pw=String(f.get("pw")||"");
     lf={name:String(f.get("name")||lf.name),email,district:String(f.get("district")||lf.district)};
@@ -1155,6 +1242,118 @@ document.addEventListener("submit",async e=>{
       }
     });
   }
+});
+
+/* ---------- Passwort & Konto ---------- */
+function renderForgot(){
+  return `<div class="login">
+    <div class="brand"><div class="mark">${I.logo}</div><h1>Passwort vergessen?</h1><p>Gib deine E-Mail ein. Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.</p></div>
+    <form id="forgotform" class="stack" novalidate>
+      <label class="f" for="fg-email">E-Mail<input class="input" id="fg-email" name="email" type="email" autocomplete="email" autocapitalize="off" value="${esc(lf.email)}" placeholder="du@beispiel.de" required></label>
+      ${loginErr?`<div class="err" role="alert">${esc(loginErr)}</div>`:""}
+      ${loginInfo?`<div class="card small" role="status">${esc(loginInfo)}</div>`:""}
+      <button class="btn block" type="submit" id="forgotbtn">Link senden</button>
+      <button class="btn outline block" type="button" data-action="login-mode" data-v="login">Zurück zur Anmeldung</button>
+    </form></div>`;
+}
+function renderRecovery(){
+  return `<div class="login">
+    <div class="brand"><div class="mark">${I.logo}</div><h1>Neues Passwort</h1><p>Leg ein neues Passwort für dein Drop-Konto fest.</p></div>
+    <form id="recoverform" class="stack" novalidate>
+      <label class="f" for="rc-pw">Neues Passwort<input class="input" id="rc-pw" name="pw" type="password" autocomplete="new-password" placeholder="mind. 6 Zeichen" required></label>
+      <label class="f" for="rc-pw2">Wiederholen<input class="input" id="rc-pw2" name="pw2" type="password" autocomplete="new-password" required></label>
+      ${loginErr?`<div class="err" role="alert">${esc(loginErr)}</div>`:""}
+      <button class="btn block" type="submit" id="recoverbtn">Passwort speichern</button>
+    </form></div>`;
+}
+function pwSheet(){
+  sheet(`<h2>Passwort ändern</h2>
+    <label class="f" for="np-1">Neues Passwort<input class="input" id="np-1" type="password" autocomplete="new-password" placeholder="mind. 6 Zeichen"></label>
+    <label class="f" for="np-2">Wiederholen<input class="input" id="np-2" type="password" autocomplete="new-password"></label>
+    <div class="err" id="np-err" role="alert"></div>
+    <button class="btn block" data-action="dopw">Speichern</button>`);
+}
+function deleteSheet(){
+  sheet(`<h2 style="color:var(--danger)">Konto löschen?</h2>
+    <p class="muted" style="margin:0">Das kann nicht rückgängig gemacht werden. Gelöscht werden dein Profil, deine Anfragen, Chats, Bewertungen und Fotos. Abholungen, die du gerade übernommen hast, werden wieder freigegeben.</p>
+    <label class="f" for="del-confirm">Tippe zur Bestätigung <b>LÖSCHEN</b><input class="input" id="del-confirm" autocomplete="off" autocapitalize="characters"></label>
+    <div class="err" id="del-err" role="alert"></div>
+    <button class="btn block" style="background:var(--danger);color:#fff" data-action="dodelacc">Konto endgültig löschen</button>
+    <button class="btn outline block" data-action="close-sheet">Abbrechen</button>`);
+}
+async function deleteAccount(){
+  // eigene Fotos entfernen (Fehler hier sind nicht schlimm)
+  try{const {data}=await sb.storage.from("photos").list(S.session,{limit:1000});
+    if(data&&data.length)await sb.storage.from("photos").remove(data.map(f=>`${S.session}/${f.name}`))}catch(e){console.warn(e)}
+  await q(sb.rpc("delete_my_account"));
+  try{localStorage.removeItem("drop-tut-"+S.session)}catch(e){}
+  await sb.auth.signOut();
+}
+/* ---------- Anfrage bearbeiten / erneut einstellen ---------- */
+function draftFrom(l,keepTime){
+  const p=keepTime?parseWhen(l.whenRaw||""):null;
+  const slot=p&&p.end>now()?{day:Math.max(0,Math.round((p.d-dayDate(0))/DAY)),from:p.from,to:p.to}:defaultSlot();
+  return {items:{...l.items},bag:l.bag||"mittel",glasFee:l.glasFee||DEFAULT_FEE[l.bag||"mittel"],depositMode:l.depositMode||"collector",
+    photo:keepTime?l.photo:null,photoUrl:keepTime?l.photo:null,spot:l.spotPhoto||null,spotUrl:l.spotPhoto||null,
+    district:l.district,street:l.street||"",origStreet:l.street||"",origDistrict:l.district,exact:l.exact||null,origPos:l.pos,
+    ...slot,handover:l.handover,payment:l.payment,note:l.note||""};
+}
+
+/* ---------- Seitenübergänge ---------- */
+const TABS=["home","explore","new","chats","profile"];
+let pendingAnim="";
+function animFor(from,to,isBack){
+  if(isBack)return"pop";
+  const fromTab=TABS.includes(from.name)&&!from.id,toTab=TABS.includes(to.name)&&!to.id;
+  if(fromTab&&toTab)return"fade";
+  return"push";
+}
+/* ---------- Ziehen zum Aktualisieren ---------- */
+(function(){
+  let y0=null,dy=0,busyPtr=false;const el=()=>$("#ptr");
+  const allowed=()=>S.session&&S.loaded&&["home","explore","chats","profile"].includes(view.name)&&!document.querySelector(".sheet")&&!tut;
+  document.addEventListener("touchstart",e=>{if(busyPtr||!allowed()||window.scrollY>0||e.target.closest("#lmap,.dmap,.sugg"))return;y0=e.touches[0].clientY;dy=0},{passive:true});
+  document.addEventListener("touchmove",e=>{if(y0===null)return;dy=e.touches[0].clientY-y0;if(dy<=0){el().style.opacity=0;return}
+    const p=Math.min(dy/80,1);el().style.transform=`translateY(${Math.min(dy*.6,60)-70+20}px) rotate(${dy*3}deg)`;el().style.opacity=p},{passive:true});
+  document.addEventListener("touchend",async()=>{if(y0===null)return;y0=null;const p=el();
+    if(dy>80){busyPtr=true;p.classList.add("spin");p.style.transform="translateY(20px)";p.style.opacity=1;
+      try{await loadAll();rerenderKeepScroll()}catch(e){toast(esc(errText(e)))}
+      setTimeout(()=>{p.classList.remove("spin");p.style.transform="";p.style.opacity=0;busyPtr=false},250)}
+    else{p.style.transform="";p.style.opacity=0}dy=0},{passive:true});
+})();
+/* ---------- Adressvorschläge (Photon / OpenStreetMap) ---------- */
+let addrTimer=null,addrCtl=null,addrHits=[];
+function normDistrict(p){
+  const cands=[p.district,p.city_district,p.locality,p.suburb,p.name].filter(Boolean).map(x=>String(x).replace(/^Stuttgart-/,"").trim());
+  for(const c of cands){const k=Object.keys(DISTRICTS).find(d=>d.toLowerCase()===c.toLowerCase());if(k)return k}
+  return null;
+}
+function addrLabel(p){const st=[p.street||p.name,p.housenumber].filter(Boolean).join(" ");return st}
+async function addrSearch(qs){
+  if(addrCtl)addrCtl.abort();addrCtl=new AbortController();
+  const url=`https://photon.komoot.io/api/?q=${encodeURIComponent(qs+" Stuttgart")}&lang=de&limit=6&lat=48.7758&lon=9.1829&bbox=9.03,48.69,9.32,48.87&layer=house&layer=street`;
+  try{const r=await fetch(url,{signal:addrCtl.signal});const j=await r.json();
+    return (j.features||[]).filter(f=>/Stuttgart/i.test(f.properties.city||"")||/Stuttgart/i.test(f.properties.county||"")).slice(0,5)}catch(e){return null}
+}
+function showSugg(list){
+  const box=$("#addr-sugg");if(!box)return;addrHits=list||[];
+  if(!list||!list.length){box.hidden=true;box.innerHTML="";return}
+  box.innerHTML=list.map((f,i)=>{const p=f.properties,d=normDistrict(p);return `<button type="button" data-action="addr-pick" data-v="${i}">${I.pin}<span>${esc(addrLabel(p))}<small>${esc([p.postcode,"Stuttgart",d?"· "+d:""].filter(Boolean).join(" "))}</small></span></button>`}).join("")+`<div class="attr">Vorschläge: Photon · © OpenStreetMap</div>`;
+  box.hidden=false;
+}
+document.addEventListener("input",e=>{
+  if(e.target.id!=="n-street"||!ui.draft)return;
+  ui.draft.exact=null;const ok=$("#addr-ok");if(ok)ok.remove();
+  clearTimeout(addrTimer);const v=e.target.value.trim();
+  if(v.length<3){showSugg([]);return}
+  addrTimer=setTimeout(async()=>{const r=await addrSearch(v);if($("#n-street")&&$("#n-street").value.trim()===v)showSugg(r)},380);
+});
+document.addEventListener("click",e=>{
+  const b=e.target.closest('[data-action="addr-pick"]');
+  if(b){const f=addrHits[Number(b.dataset.v)];if(!f||!ui.draft)return;captureDraft();const p=f.properties;
+    ui.draft.street=addrLabel(p);const d=normDistrict(p);if(d)ui.draft.district=d;
+    ui.draft.exact=[f.geometry.coordinates[1],f.geometry.coordinates[0]];showSugg([]);rerenderKeepScroll();return}
+  if(!e.target.closest(".addr"))showSugg([]);
 });
 
 /* ---------- Tutorial beim ersten Start ---------- */
@@ -1231,7 +1430,9 @@ async function startSession(session){
   }catch(e){console.error(e);$("#app").innerHTML=`<div class="login"><h2>Verbindung fehlgeschlagen</h2><p class="muted">${esc(errText(e))}</p><button class="btn" onclick="location.reload()">Neu laden</button></div>`}
 }
 sb.auth.onAuthStateChange((event,session)=>{
+  if(event==="PASSWORD_RECOVERY"){recoveryMode=true;loginErr="";render();return}
   if(event==="SIGNED_OUT"||!session){tut=null;$("#tut").innerHTML="";S.session=null;S.loaded=false;booted=false;unsubscribe();clearMaps();loginMode="login";render();return}
+  if(recoveryMode){render();return}
   if((event==="SIGNED_IN"||event==="INITIAL_SESSION")&&session.user.id!==S.session)setTimeout(()=>startSession(session),0);
 });
 $("#app").innerHTML=renderLoading();
