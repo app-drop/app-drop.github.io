@@ -150,6 +150,19 @@ textarea.input{min-height:84px;resize:vertical}
 .stepper .ctl button:active{background:var(--surface)}
 .sharegrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .sharegrid .chip{padding:9px 4px;text-align:center;font-size:14px}
+.stiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stile{border-radius:18px;padding:12px 14px;background:color-mix(in srgb,var(--glass-strong) 80%,transparent);border:1px solid var(--glass-edge);box-shadow:var(--glass-hi)}
+.stile .n{font-family:var(--font-display);font-size:26px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.stile .l{font-size:13px;color:var(--muted);line-height:1.25;margin-top:2px}
+.stile.acc{background:var(--brand);color:#fff;border-color:transparent}
+.stile.acc .l{color:rgba(255,255,255,.85)}
+.sbars{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end}
+.sbar{display:flex;flex-direction:column;align-items:center;gap:3px}
+.sbar .stack2{height:90px;width:100%;max-width:28px;display:flex;flex-direction:column-reverse;border-radius:8px;overflow:hidden;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.sbar .stack2 span{display:block;width:100%}
+.b1{background:var(--brand)}
+.b2{background:color-mix(in srgb,var(--brand) 40%,#7FC8F8)}
+.lg{display:inline-block;width:9px;height:9px;border-radius:3px;vertical-align:0}
 .stepnum{width:52px;text-align:center;border:0;background:transparent;font-weight:600;font-size:17px;font-variant-numeric:tabular-nums;color:var(--ink);padding:4px 0;-moz-appearance:textfield;appearance:textfield}
 .stepnum::-webkit-outer-spin-button,.stepnum::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .stepnum:focus{outline:none;background:color-mix(in srgb,var(--brand) 12%,transparent);border-radius:7px}
@@ -606,7 +619,7 @@ function etaSelect(l,cur){const o=etaOptions(l);return `<label class="f" for="et
 
 /* ---------- View state ---------- */
 let view={name:"home"};
-let ui={exploreMode:"list",filter:"alle",mapSel:null,draft:null};
+let ui={exploreMode:"map",filter:"alle",mapSel:null,draft:null};
 function go(name,extra={},isBack=false){const prev=view;view=Object.assign({name},extra);pendingAnim=animFor(prev,view,isBack);render();window.scrollTo(0,0)}
 
 /* ---------- Toast & Sheet ---------- */
@@ -731,8 +744,8 @@ function renderExplore(){
   const F=[["alle","Alle"],["pfand","Pfand"],["glas","Altglas"],["fee","Mit Vergütung"]];
   return `<div class="topbar"><h1>Entdecken</h1>
       <div class="seg" style="width:180px" role="group" aria-label="Ansicht">
-        <button data-action="emode" data-v="list" aria-pressed="${ui.exploreMode==="list"}" >${I.list.replace('<svg','<svg width="16" height="16"')}Liste</button>
         <button data-action="emode" data-v="map" aria-pressed="${ui.exploreMode==="map"}" >${I.map.replace('<svg','<svg width="16" height="16"')}Karte</button>
+        <button data-action="emode" data-v="list" aria-pressed="${ui.exploreMode==="list"}" >${I.list.replace('<svg','<svg width="16" height="16"')}Liste</button>
       </div></div>
     <div class="chips" role="group" aria-label="Filter">${F.map(([k,v])=>`<button class="chip" data-action="filter" data-v="${k}" aria-pressed="${ui.filter===k}">${v}</button>`).join("")}</div>
     <div class="small muted">${ls.length} offene ${ls.length===1?"Anfrage":"Anfragen"} in Stuttgart · sortiert nach Entfernung zu ${esc(me().district)}</div>
@@ -956,6 +969,41 @@ function renderChat(){
     <form id="chatform"><input id="chatin" autocomplete="off" placeholder="Nachricht schreiben" aria-label="Nachricht"><button type="submit" aria-label="Senden">${I.send}</button></form></div>`;
 }
 
+/* ---------- Statistik im Profil ---------- */
+function statData(role,period){
+  const m0=new Date();m0.setDate(1);m0.setHours(0,0,0,0);
+  const ls=S.listings.filter(l=>l.status==="abgeschlossen"&&(role==="giver"?l.ownerId===S.session:l.collectorId===S.session)&&(period==="all"||l.createdAt>=m0.getTime()));
+  const sum=f=>ls.reduce((a,l)=>a+f(l),0);
+  const liters=l=>l.items.glas*((BAGS[l.bag]||BAGS.mittel).liters);
+  return {n:ls.length,bottles:sum(l=>l.items.einweg+l.items.mehrweg),crates:sum(l=>l.items.kisten),bags:sum(l=>l.items.glas),liters:sum(liters),
+    pfand:sum(l=>pfandValue(l)),back:sum(l=>settle(l).back),earn:sum(l=>settle(l).earn),paid:sum(l=>settle(l).giverPays),partners:new Set(ls.map(l=>role==="giver"?l.collectorId:l.ownerId)).size};
+}
+function statMonths(role){
+  const out=[];const now0=new Date();
+  for(let k=5;k>=0;k--){const a=new Date(now0.getFullYear(),now0.getMonth()-k,1),b=new Date(now0.getFullYear(),now0.getMonth()-k+1,1);
+    const ls=S.listings.filter(l=>l.status==="abgeschlossen"&&(role==="giver"?l.ownerId===S.session:l.collectorId===S.session)&&l.createdAt>=a.getTime()&&l.createdAt<b.getTime());
+    out.push({label:a.toLocaleDateString("de-DE",{month:"short"}).replace(".",""),bottles:ls.reduce((x,l)=>x+l.items.einweg+l.items.mehrweg,0),bags:ls.reduce((x,l)=>x+l.items.glas,0)})}
+  return out;
+}
+function renderStats(){
+  const role=ui.statRole||(me().role==="collector"?"collector":"giver"),period=ui.statPeriod||"all";
+  const d=statData(role,period),ms=statMonths(role);
+  const max=Math.max(1,...ms.map(m=>m.bottles+m.bags*10));
+  const tile=(n,l,accent)=>`<div class="stile${accent?" acc":""}"><div class="n">${n}</div><div class="l">${l}</div></div>`;
+  const tiles=role==="giver"
+    ?[tile(d.n,d.n===1?"Abholung":"Abholungen"),tile(d.bottles,"Pfandflaschen abgegeben"),tile(d.bags,`Beutel Altglas${d.liters?` · ca. ${d.liters} L`:""}`),tile(d.crates,d.crates===1?"Getränkekiste":"Getränkekisten"),tile(eur(d.pfand),"Pfandwert weitergegeben"),tile(eur(d.back),"Pfand zurückbekommen")]
+    :[tile(d.n,d.n===1?"Abholung":"Abholungen"),tile(eur(d.earn),"verdient",true),tile(d.bottles,"Pfandflaschen eingesammelt"),tile(d.bags,`Beutel Altglas${d.liters?` · ca. ${d.liters} L`:""}`),tile(d.crates,d.crates===1?"Getränkekiste":"Getränkekisten"),tile(d.partners,d.partners===1?"Haushalt geholfen":"Haushalten geholfen")];
+  return `<section class="card stack" id="stats"><div class="row between"><h3>Deine Statistik</h3>
+      <div class="seg" style="width:170px" role="group" aria-label="Zeitraum"><button data-action="statp" data-v="month" aria-pressed="${period==="month"}">Monat</button><button data-action="statp" data-v="all" aria-pressed="${period==="all"}">Gesamt</button></div></div>
+    <div class="seg" role="group" aria-label="Rolle"><button data-action="statr" data-v="giver" aria-pressed="${role==="giver"}">Abgegeben</button><button data-action="statr" data-v="collector" aria-pressed="${role==="collector"}">Gesammelt</button></div>
+    ${d.n?`<div class="stiles">${tiles.join("")}</div>
+    <div><div class="tiny muted" style="margin-bottom:8px">Letzte 6 Monate · Flaschen <span class="lg b1"></span> und Beutel Altglas <span class="lg b2"></span></div>
+      <div class="sbars" role="img" aria-label="Verlauf der letzten sechs Monate">${ms.map(m=>`<div class="sbar"><div class="stack2"><span class="b2" style="height:${Math.round(m.bags*10/max*100)}%"></span><span class="b1" style="height:${Math.round(m.bottles/max*100)}%"></span></div><span class="num tiny">${m.bottles+m.bags?m.bottles+m.bags:""}</span><span class="tiny muted">${m.label}</span></div>`).join("")}</div></div>
+    ${role==="giver"&&d.bottles+d.bags?`<div class="small" style="color:var(--brand)">${I.check.replace('<svg','<svg width="16" height="16" style="vertical-align:-3px"')} ${d.bottles} Flaschen und ${d.bags} Beutel Glas sind dank dir zurück im Kreislauf.</div>`:""}`
+    :`<div class="empty" style="padding:18px">${period==="month"?"Diesen Monat noch nichts":"Noch nichts"} ${role==="giver"?"abgegeben":"gesammelt"}. Sobald eine Abholung erledigt ist, erscheint sie hier.</div>`}
+  </section>`;
+}
+
 /* ---------- Render: Profile ---------- */
 function renderProfile(){
   const u=view.id?U(view.id):me();const own=u.id===S.session;
@@ -966,6 +1014,7 @@ function renderProfile(){
     <div>${ratingLine(u)}</div>
     ${u.bio?`<p class="small" style="margin:0;max-width:40ch">${esc(u.bio)}</p>`:""}
   </div>
+  ${own?renderStats():""}
   ${own?`<section class="card stack"><h3>Einstellungen</h3>
     <label class="f" for="p-name">Name<input class="input" id="p-name" data-pfield="name" value="${esc(u.name)}" autocomplete="name"></label>
     <label class="f" for="p-district">Stadtteil<select class="input" id="p-district" data-pfield="district">${Object.keys(DISTRICTS).map(x=>`<option ${x===u.district?"selected":""}>${x}</option>`).join("")}</select></label>
@@ -1041,6 +1090,8 @@ document.addEventListener("click",async e=>{
     case"nav":if(v==="new"){ui.draft=null;ui.newErr="";ui.editId=null}go(v);break;
     case"back":view.from?go(view.from.name,view.from,true):go(view.name==="chat"?"chats":"home",{},true);break;
     case"role":busy(null,async()=>{me().role=v;render();await q(sb.from("profiles").update({role:v}).eq("id",S.session))});break;
+    case"statp":ui.statPeriod=v;rerenderKeepScroll();break;
+    case"statr":ui.statRole=v;rerenderKeepScroll();break;
     case"emode":ui.exploreMode=v;render();break;
     case"filter":ui.filter=v;ui.mapSel=null;render();break;
     case"locate":locate(el);break;
