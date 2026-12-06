@@ -144,6 +144,8 @@ textarea.input{min-height:84px;resize:vertical}
 .stepper .ctl{display:flex;align-items:center;background:var(--surface-2);border-radius:9px;padding:2px}
 .stepper .ctl button{width:44px;height:32px;border-radius:7px;border:0;background:transparent;font-size:22px;font-weight:400;line-height:1;display:flex;align-items:center;justify-content:center;color:var(--ink)}
 .stepper .ctl button:active{background:var(--surface)}
+.sharegrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.sharegrid .chip{padding:9px 4px;text-align:center;font-size:14px}
 .stepnum{width:52px;text-align:center;border:0;background:transparent;font-weight:600;font-size:17px;font-variant-numeric:tabular-nums;color:var(--ink);padding:4px 0;-moz-appearance:textfield;appearance:textfield}
 .stepnum::-webkit-outer-spin-button,.stepnum::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .stepnum:focus{outline:none;background:color-mix(in srgb,var(--brand) 12%,transparent);border-radius:7px}
@@ -420,7 +422,7 @@ const DISTRICTS={
 const AV_COLORS=["#0B6E4F","#2364AA","#8E4CC2","#C2571A","#1F8A70","#B23A62","#5B6B12","#3D5A80"];
 const STEPS=["offen","angenommen","abgeholt","abgeschlossen"];
 const STEP_LABEL={offen:"Offen",angenommen:"Angenommen",abgeholt:"Abgeholt",abgeschlossen:"Erledigt"};
-const STORE_KEY="drop-demo-v2";
+const STORE_KEY="drop-demo-v3";
 
 /* ---------- Helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -457,7 +459,7 @@ function seed(){
   const listings=[
     L({id:"l1",ownerId:"u2",createdAt:t-40*MIN,items:{einweg:0,mehrweg:24,kisten:2,glas:2},glasFee:3.5,bag:"gross",district:"Degerloch",street:"Epplestraße 12",pos:pos("Degerloch"),when:"Heute, 16–19 Uhr",handover:"persönlich",payment:"bar",note:"Bitte klingeln, 2. Stock. Die Kisten sind mir zu schwer."}),
     L({id:"l2",ownerId:"u6",createdAt:t-2*HOUR,items:{einweg:30,mehrweg:0,kisten:0,glas:1},glasFee:1,bag:"klein",district:"Süd",street:"Böblinger Str. 88",pos:pos("Süd"),when:"Morgen, 8–12 Uhr",handover:"kontaktlos",payment:"paypal",note:"Steht in zwei Tüten neben der Haustür."}),
-    L({id:"l3",ownerId:"u5",createdAt:t-5*HOUR,items:{einweg:12,mehrweg:20,kisten:1,glas:3},glasFee:2,bag:"mittel",depositMode:"return",district:"Feuerbach",street:"Stuttgarter Str. 40",pos:pos("Feuerbach"),when:"Samstag, 10–14 Uhr",handover:"persönlich",payment:"bar"}),
+    L({id:"l3",ownerId:"u5",createdAt:t-5*HOUR,items:{einweg:12,mehrweg:20,kisten:1,glas:3},glasFee:2,bag:"mittel",depositShare:50,district:"Feuerbach",street:"Stuttgarter Str. 40",pos:pos("Feuerbach"),when:"Samstag, 10–14 Uhr",handover:"persönlich",payment:"bar"}),
     L({id:"l4",ownerId:"u7",createdAt:t-25*MIN,items:{einweg:45,mehrweg:0,kisten:0,glas:0},district:"Ost",street:"Neckarstraße 150",pos:pos("Ost"),when:"Heute, 18–21 Uhr",handover:"kontaktlos",payment:"bar",note:"Nur Dosen und PET-Flaschen."}),
     L({id:"l7",ownerId:"u8",createdAt:t-3*HOUR,items:{einweg:0,mehrweg:10,kisten:0,glas:4},glasFee:2,bag:"mittel",district:"Bad Cannstatt",street:"Marktstraße 7",pos:pos("Bad Cannstatt"),when:"Morgen, 14–17 Uhr",handover:"persönlich",payment:"paypal",note:"Erdgeschoss, ich öffne gern."}),
     L({id:"l5",ownerId:"u1",createdAt:t-1*DAY,items:{einweg:18,mehrweg:0,kisten:0,glas:2},glasFee:1,bag:"klein",eta:"19:30",district:"West",street:"Bebelstraße 21",pos:pos("West"),when:"Heute, 19–21 Uhr",handover:"persönlich",payment:"paypal",status:"angenommen",collectorId:"u3"}),
@@ -512,14 +514,15 @@ const BAGS={
 const DEFAULT_FEE={klein:1,mittel:2,gross:3.5};
 function bagOf(l){return BAGS[l.bag]||null}
 function shortName(n){const p=String(n||"").trim().split(/\s+/);return p.length>1?`${p[0]} ${p[1][0].toUpperCase()}.`:p[0]||""}
-/* Wer zahlt wem was?  earn = was der Sammler am Ende verdient */
-function settle(l){const pf=pfandValue(l),fee=feeValue(l);
-  if(l.depositMode==="return"){const net=fee-pf;return {pf,fee,earn:fee,giverPays:Math.max(0,net),colPays:Math.max(0,-net)}}
-  return {pf,fee,earn:Math.max(fee,pf),giverPays:Math.max(0,fee-pf),colPays:0}}
+/* Wer zahlt wem was?  Vergütung fürs Altglas + Pfand, aufgeteilt nach Prozent. earn = was der Sammler verdient */
+function settle(l){const pf=pfandValue(l),fee=feeValue(l),sh=Math.max(0,Math.min(100,Number(l.depositShare)||0));
+  const back=Math.round(pf*sh)/100,kept=Math.round((pf-back)*100)/100,t=Math.round((fee-back)*100)/100;
+  return {pf,fee,share:sh,back,kept,earn:Math.round((fee+kept)*100)/100,giverPays:Math.max(0,t),colPays:Math.max(0,-t)}}
+function shareText(s){return s.share===0?"Sammler behält alles":s.share===100?"komplett zurück an Abgeber":`${s.share} % zurück an Abgeber (${eur(s.back)})`}
 function moneyFlows(s){return s.giverPays>0||s.colPays>0}
 function settleLine(s,forOwner,otherFirst){
-  if(s.giverPays>0)return forOwner?`Du zahlst ${eur(s.giverPays)}`:`${otherFirst} zahlt dir ${eur(s.giverPays)}`;
-  if(s.colPays>0)return forOwner?`Du bekommst ${eur(s.colPays)} Pfand zurück`:`Du gibst ${otherFirst} ${eur(s.colPays)} Pfand zurück`;
+  if(s.giverPays>0)return forOwner?`${s.back?"Unterm Strich zahlst du":"Du zahlst"} ${eur(s.giverPays)}`:`${otherFirst} zahlt dir ${eur(s.giverPays)}`;
+  if(s.colPays>0)return forOwner?`Unterm Strich bekommst du ${eur(s.colPays)}`:`Unterm Strich gibst du ${otherFirst} ${eur(s.colPays)}`;
   return forOwner?"Für dich kostenlos":"Kein Geld fließt, das Pfand gehört dir";
 }
 function etaOptions(l){
@@ -743,10 +746,10 @@ function whenPicker(d){
 }
 
 /* ---------- Render: New listing ---------- */
-function newDraft(){return {items:{einweg:0,mehrweg:0,kisten:0,glas:1},bag:"mittel",glasFee:DEFAULT_FEE.mittel,depositMode:"collector",photo:null,spot:null,district:me().district,street:"",...defaultSlot(),handover:"kontaktlos",payment:"bar",note:""}}
+function newDraft(){return {items:{einweg:0,mehrweg:0,kisten:0,glas:1},bag:"mittel",glasFee:DEFAULT_FEE.mittel,depositShare:0,photo:null,spot:null,district:me().district,street:"",...defaultSlot(),handover:"kontaktlos",payment:"bar",note:""}}
 function renderNew(){
   const d=ui.draft||(ui.draft=newDraft());
-  const tmp={items:d.items,glasFee:d.glasFee,depositMode:d.depositMode};
+  const tmp={items:d.items,glasFee:d.glasFee,depositShare:d.depositShare};
   const s=settle(tmp),b=BAGS[d.bag];
   const st=(k,lab,sub)=>`<div class="stepper"><div><div style="font-weight:600">${lab}</div><div class="tiny muted">${sub}</div></div>
     <div class="ctl"><button type="button" data-action="step" data-k="${k}" data-d="-1" aria-label="${lab} weniger">−</button><input class="stepnum" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="${ITEM_MAX[k]}" data-item="${k}" value="${d.items[k]}" aria-label="${lab} Anzahl"><button type="button" data-action="step" data-k="${k}" data-d="1" aria-label="${lab} mehr">+</button></div></div>`;
@@ -760,10 +763,9 @@ function renderNew(){
   <section class="card stack"><h3>Pfandflaschen & Kisten <span class="tiny muted" style="font-weight:400">optional</span></h3>
     <div>${st("einweg","Einwegflaschen & Dosen","0,25 € Pfand")}${st("mehrweg","Mehrwegflaschen","meist 0,08–0,15 € Pfand")}${st("kisten","Getränkekisten","1,50 € Kistenpfand")}</div>
   </section>
-  ${s.pf?`<section class="card stack"><h3>Was passiert mit dem Pfand (${eur(s.pf)})?</h3>
-    <div class="choice" role="group" aria-label="Pfand-Regel">
-      <button type="button" data-action="dmode" data-v="collector" aria-pressed="${d.depositMode==="collector"}">Sammler behält es<small>${s.fee?"wird mit der Altglas-Vergütung verrechnet":"ist seine Bezahlung, für dich kostenlos"}</small></button>
-      <button type="button" data-action="dmode" data-v="return" aria-pressed="${d.depositMode==="return"}">Ich will es zurück<small>Sammler gibt dir das Pfand bar oder per PayPal</small></button></div>
+  ${s.pf?`<section class="card stack"><h3>Wie viel vom Pfand (${eur(s.pf)}) möchtest du zurück?</h3>
+    <div class="sharegrid" role="group" aria-label="Anteil vom Pfand, den du zurückbekommst">${[0,25,50,75,100].map(v=>`<button type="button" class="chip" data-action="dshare" data-v="${v}" aria-pressed="${s.share===v}">${v===0?"Nichts":v===100?"Alles":v+" %"}</button>`).join("")}</div>
+    <div class="tiny muted">${s.share===0?"Der Sammler behält das ganze Pfand als Bonus.":s.share===100?`Der Sammler gibt dir die ganzen ${eur(s.pf)} zurück.`:`Du bekommst ${eur(s.back)} zurück, der Sammler behält ${eur(s.kept)}.`}</div>
   </section>`:""}
   ${money?`<section class="card stack"><h3>Bezahlung</h3><div class="choice" role="group">
       <button type="button" data-action="pay" data-v="bar" aria-pressed="${d.payment==="bar"}">Bar<small>bei der Übergabe</small></button>
@@ -792,9 +794,9 @@ function renderNew(){
   </section>
   <section class="card">
     ${s.fee?`<div class="sum"><span>Altglas: ${d.items.glas} × Beutel ${b.short} à ${eur(d.glasFee)}</span><span class="num">${eur(s.fee)}</span></div>`:""}
-    ${s.pf?`<div class="sum"><span>Pfandwert ${d.depositMode==="return"?"(geht an dich zurück)":"(behält der Sammler)"}</span><span class="num">${eur(s.pf)}</span></div>`:""}
+    ${s.back?`<div class="sum"><span>Dein Pfand-Anteil (${s.share} % von ${eur(s.pf)})</span><span class="num">− ${eur(s.back)}</span></div>`:""}
     <div class="sum total"><span>${settleLine(s,true)}</span><span class="value">${s.giverPays?eur(s.giverPays):s.colPays?"+"+eur(s.colPays):"0,00 €"}</span></div>
-    <div class="tiny muted" style="margin-top:4px">Der Sammler verdient damit ca. ${eur(s.earn)}.${d.depositMode==="collector"&&s.pf&&s.fee?" Das Pfand wird mit der Vergütung verrechnet.":""}</div>
+    <div class="tiny muted" style="margin-top:4px">Der Sammler verdient damit ca. ${eur(s.earn)}${s.kept?` (Vergütung + ${eur(s.kept)} Pfand)`:""}.</div>
   </section>
   ${ui.newErr?`<div class="err" role="alert">${esc(ui.newErr)}</div>`:""}
   <button class="btn block" data-action="publish">${I.check} ${ui.editId?"Änderungen speichern":"Anfrage veröffentlichen"}</button>`;
@@ -814,9 +816,9 @@ function renderDetail(){
   if(l.status==="offen"&&iAmOwner)actions=`${l.endsAt&&l.endsAt<now()?`<div class="card small" style="color:var(--warn)">Das Zeitfenster ist abgelaufen, Sammler sehen diese Anfrage nicht mehr. Wähle einfach eine neue Zeit.</div><button class="btn block" data-action="renew" data-id="${l.id}">${I.compass} Neue Zeit wählen</button>`:`<div class="card small muted">Sammler in deiner Nähe sehen deine Anfrage jetzt. Du bekommst einen Hinweis, sobald jemand annimmt.</div><button class="btn ghost block" data-action="edit" data-id="${l.id}">Anfrage bearbeiten</button>`}<button class="btn danger block" data-action="delete" data-id="${l.id}">Anfrage löschen</button>`;
   if(l.status==="angenommen"&&iAmCol)actions=`<button class="btn block" data-action="picked" data-id="${l.id}">${I.check} Als abgeholt markieren</button><button class="btn ghost block" data-action="etasheet" data-id="${l.id}">${I.compass} Ankunftszeit ${l.eta?"ändern":"angeben"}</button><button class="btn ghost block" data-action="chat" data-id="${l.id}">${I.chat} Nachricht an ${ofirst}</button><button class="btn danger block" data-action="release" data-id="${l.id}">Abholung abgeben</button>`;
   if(l.status==="angenommen"&&iAmOwner)actions=`<button class="btn ghost block" data-action="chat" data-id="${l.id}">${I.chat} Nachricht an ${cfirst}</button>`;
-  if(l.status==="abgeholt"&&iAmOwner)actions=`<button class="btn block" data-action="paysheet" data-id="${l.id}">${s.giverPays?`Vergütung zahlen (${eur(s.giverPays)})`:s.colPays?`Pfand erhalten? (${eur(s.colPays)})`:"Abholung bestätigen"}</button>`;
+  if(l.status==="abgeholt"&&iAmOwner)actions=`<button class="btn block" data-action="paysheet" data-id="${l.id}">${s.giverPays?`Vergütung zahlen (${eur(s.giverPays)})`:s.colPays?`${eur(s.colPays)} erhalten?`:"Abholung bestätigen"}</button>`;
   if(l.status==="abgeholt"&&iAmCol){const link=s.colPays&&l.payment==="paypal"&&owner.paypal?`https://www.paypal.com/paypalme/${encodeURIComponent(owner.paypal)}/${s.colPays.toFixed(2)}EUR`:null;
-    actions=s.colPays?`<div class="card small">Bitte gib ${ofirst} <b>${eur(s.colPays)}</b> Pfand zurück (${l.payment==="paypal"?"PayPal":"bar"}). Danach bestätigt ${ofirst} die Abholung.</div>${link?`<a class="btn block" href="${link}" target="_blank" rel="noopener">${eur(s.colPays)} per PayPal senden</a>`:""}`
+    actions=s.colPays?`<div class="card small">Bitte gib ${ofirst} <b>${eur(s.colPays)}</b> zurück (${s.fee?`Pfand-Anteil ${eur(s.back)} minus Vergütung ${eur(s.fee)}`:"Pfand-Anteil"}, ${l.payment==="paypal"?"PayPal":"bar"}). Danach bestätigt ${ofirst} die Abholung.</div>${link?`<a class="btn block" href="${link}" target="_blank" rel="noopener">${eur(s.colPays)} per PayPal senden</a>`:""}`
       :`<div class="card small muted">Warte auf Bestätigung${s.giverPays?" und Zahlung":""} von ${ofirst}.</div>`}
   if(l.status==="abgeschlossen"){
     const need=(iAmOwner&&!l.ownerRated)||(iAmCol&&!l.collectorRated);
@@ -835,7 +837,7 @@ function renderDetail(){
     ${i.einweg?`<div class="sum"><span>${i.einweg} × Einweg à 0,25 € Pfand</span><span class="num">${eur(i.einweg*PRICES.einweg)}</span></div>`:""}
     ${i.mehrweg?`<div class="sum"><span>${i.mehrweg} × Mehrweg à 0,08 € Pfand</span><span class="num">${eur(i.mehrweg*PRICES.mehrweg)}</span></div>`:""}
     ${i.kisten?`<div class="sum"><span>${i.kisten} × Kiste à 1,50 € Pfand</span><span class="num">${eur(i.kisten*PRICES.kisten)}</span></div>`:""}
-    ${s.pf?`<div class="sum"><span class="muted">Pfand-Regel</span><span>${l.depositMode==="return"?"geht an Abgeber zurück":"Sammler behält es"}</span></div>`:""}
+    ${s.pf?`<div class="sum"><span class="muted">Pfand</span><span>${shareText(s)}</span></div>`:""}
     <div class="sum total"><span>Sammler verdient</span><span class="value">≈ ${eur(s.earn)}</span></div>
     ${moneyFlows(s)?`<div class="tiny muted" style="margin-top:4px">${iAmOwner?settleLine(s,true):iAmCol?settleLine(s,false,ofirst):s.giverPays?`Abgeber zahlt ${eur(s.giverPays)}`:`Sammler gibt ${eur(s.colPays)} Pfand zurück`} · ${l.payment==="paypal"?"PayPal":"bar"}</div>`:""}
   </div>
@@ -971,7 +973,7 @@ function scheduleSims(){
 function draftFrom(l,keepTime){
   const p=keepTime?parseWhen(l.whenRaw||""):null;
   const slot=p&&p.end>now()?{day:Math.max(0,Math.round((p.d-dayDate(0))/DAY)),from:p.from,to:p.to}:defaultSlot();
-  return {items:{...l.items},bag:l.bag||"mittel",glasFee:l.glasFee||DEFAULT_FEE[l.bag||"mittel"],depositMode:l.depositMode||"collector",
+  return {items:{...l.items},bag:l.bag||"mittel",glasFee:l.glasFee||DEFAULT_FEE[l.bag||"mittel"],depositShare:l.depositShare||0,
     photo:keepTime?l.photo:null,photoUrl:keepTime?l.photo:null,spot:l.spotPhoto||null,spotUrl:l.spotPhoto||null,
     district:l.district,street:l.street||"",origStreet:l.street||"",origDistrict:l.district,exact:l.exact||null,origPos:l.pos,
     ...slot,handover:l.handover,payment:l.payment,note:l.note||""};
@@ -1076,7 +1078,7 @@ document.addEventListener("click",async e=>{
     case"day":captureDraft();ui.draft.day=Number(v);rerenderKeepScroll();break;
     case"hand":captureDraft();ui.draft.handover=v;rerenderKeepScroll();break;
     case"bag":captureDraft();ui.draft.bag=v;ui.draft.glasFee=DEFAULT_FEE[v];rerenderKeepScroll();break;
-    case"dmode":captureDraft();ui.draft.depositMode=v;rerenderKeepScroll();break;
+    case"dshare":captureDraft();ui.draft.depositShare=Number(v);rerenderKeepScroll();break;
     case"rmspot":captureDraft();ui.draft.spot=null;rerenderKeepScroll();break;
     case"rmphoto":captureDraft();ui.draft.photo=null;rerenderKeepScroll();break;
     case"publish":publish();break;
@@ -1148,11 +1150,11 @@ function publish(){
   if(slotError(d)){ui.newErr=slotError(d);rerenderKeepScroll();return}
   ui.newErr="";
   if(ui.editId){const l=LS(ui.editId);if(!l||l.status!=="offen"){toast("Diese Anfrage wurde gerade angenommen und kann nicht mehr bearbeitet werden.");return}
-    Object.assign(l,{items:{...d.items},glasFee:d.items.glas?d.glasFee:0,bag:d.items.glas?d.bag:null,depositMode:pfandValue({items:d.items})?d.depositMode:"collector",
+    Object.assign(l,{items:{...d.items},glasFee:d.items.glas?d.glasFee:0,bag:d.items.glas?d.bag:null,depositShare:pfandValue({items:d.items})?d.depositShare:0,
       spotPhoto:d.handover==="kontaktlos"?d.spot:null,whenRaw:whenKey(d),when:fmtWhen(whenKey(d)),photo:d.photo,district:d.district,street:d.street.trim(),
       pos:d.exact?d.exact:(d.district!==d.origDistrict?jitter(DISTRICTS[d.district]):l.pos),handover:d.handover,payment:d.payment,note:d.note.trim()});
     save();const id=ui.editId;ui.draft=null;ui.editId=null;toast(`${I.check.replace('<svg','<svg width="18" height="18"')} Änderungen gespeichert`);go("detail",{id,from:{name:"home"}},true);return}
-  const l={id:uid("l"),ownerId:S.session,createdAt:now(),items:{...d.items},glasFee:d.items.glas?d.glasFee:0,bag:d.items.glas?d.bag:null,depositMode:pfandValue({items:d.items})?d.depositMode:"collector",spotPhoto:d.handover==="kontaktlos"?d.spot:null,whenRaw:whenKey(d),photo:d.photo,district:d.district,street:d.street.trim(),pos:d.exact?d.exact:jitter(DISTRICTS[d.district]),exact:d.exact||null,when:fmtWhen(whenKey(d)),handover:d.handover,payment:d.payment,note:d.note.trim(),status:"offen",collectorId:null,ownerRated:false,collectorRated:false,paid:false};
+  const l={id:uid("l"),ownerId:S.session,createdAt:now(),items:{...d.items},glasFee:d.items.glas?d.glasFee:0,bag:d.items.glas?d.bag:null,depositShare:pfandValue({items:d.items})?d.depositShare:0,spotPhoto:d.handover==="kontaktlos"?d.spot:null,whenRaw:whenKey(d),photo:d.photo,district:d.district,street:d.street.trim(),pos:d.exact?d.exact:jitter(DISTRICTS[d.district]),exact:d.exact||null,when:fmtWhen(whenKey(d)),handover:d.handover,payment:d.payment,note:d.note.trim(),status:"offen",collectorId:null,ownerRated:false,collectorRated:false,paid:false};
   S.listings.unshift(l);save();ui.draft=null;
   toast(`${I.check.replace('<svg','<svg width="18" height="18"')} Anfrage veröffentlicht. Wir suchen einen Sammler …`);
   go("detail",{id:l.id,from:{name:"home"}});scheduleSims();
@@ -1172,7 +1174,7 @@ function pickedSheet(l){
   sheet(`<h2>Als abgeholt markieren</h2>
     <label class="photo-drop" for="pickphoto">${pickDraft?`<img class="photo-prev" src="${pickDraft.url}" alt="Abholfoto">`:`${I.camera}<span><b>Abholfoto <span class="muted" style="font-weight:400">(optional)</span></b><br><span class="small muted">Zeigt ${esc(o.name.split(" ")[0])}, dass alles mitgenommen wurde.</span></span>`}</label>
     <input id="pickphoto" type="file" accept="image/*" hidden>
-    ${s.colPays?`<div class="card small" style="background:var(--glass-strong)">Denk dran: Du gibst ${esc(o.name.split(" ")[0])} <b>${eur(s.colPays)}</b> Pfand zurück (${l.payment==="paypal"?"PayPal":"bar"}).</div>`:""}
+    ${s.colPays?`<div class="card small" style="background:var(--glass-strong)">Denk dran: Du gibst ${esc(o.name.split(" ")[0])} <b>${eur(s.colPays)}</b> zurück (${s.fee?`Pfand-Anteil ${eur(s.back)} minus Vergütung ${eur(s.fee)}`:"Pfand-Anteil"}, ${l.payment==="paypal"?"PayPal":"bar"}).</div>`:""}
     <button class="btn block" data-action="dopicked" data-id="${l.id}">${I.check} Abgeholt</button>`);
 }
 async function uploadPhoto(blob,name){
@@ -1182,12 +1184,12 @@ async function uploadPhoto(blob,name){
 }
 function paySheet(l){
   const c=U(l.collectorId),s=settle(l),cf=esc(c.name.split(" ")[0]);
-  if(s.colPays){sheet(`<h2>${eur(s.colPays)} Pfand erhalten?</h2><p class="muted" style="margin:0">${cf} gibt dir dein Pfand ${l.payment==="paypal"?"per PayPal":"bar"} zurück. Bestätige, sobald du es hast.</p>
-    <button class="btn block" data-action="paid" data-id="${l.id}">${I.check} Pfand erhalten, Abholung bestätigen</button>`);return}
-  if(!s.giverPays){sheet(`<h2>Abholung bestätigen?</h2><p class="muted" style="margin:0">${cf} hat dein Leergut abgeholt.${s.pf?" Das Pfand ist "+cf+"s Bezahlung.":""}</p><button class="btn block" data-action="paid" data-id="${l.id}">${I.check} Bestätigen</button>`);return}
+  if(s.colPays){sheet(`<h2>${eur(s.colPays)} erhalten?</h2><p class="muted" style="margin:0">${cf} gibt dir ${s.fee?`deinen Pfand-Anteil (${eur(s.back)}) minus die Vergütung fürs Altglas (${eur(s.fee)})`:`deinen Pfand-Anteil`} ${l.payment==="paypal"?"per PayPal":"bar"}. Bestätige, sobald du es hast.</p>
+    <button class="btn block" data-action="paid" data-id="${l.id}">${I.check} Erhalten, Abholung bestätigen</button>`);return}
+  if(!s.giverPays){sheet(`<h2>Abholung bestätigen?</h2><p class="muted" style="margin:0">${cf} hat dein Leergut abgeholt.${s.kept?" Das Pfand behält "+cf+".":""}</p><button class="btn block" data-action="paid" data-id="${l.id}">${I.check} Bestätigen</button>`);return}
   const link=c.paypal?`https://www.paypal.com/paypalme/${encodeURIComponent(c.paypal)}/${s.giverPays.toFixed(2)}EUR`:null;
   sheet(`<h2>${eur(s.giverPays)} an ${cf} zahlen</h2>
-    <p class="muted" style="margin:0">Vergütung fürs Altglas (${eur(s.fee)})${s.pf?(l.depositMode==="collector"?`, abzüglich ${eur(s.pf)} Pfand, das ${cf} behält`:`, verrechnet mit deinen ${eur(s.pf)} Pfand`):""}.</p>
+    <p class="muted" style="margin:0">Vergütung fürs Altglas (${eur(s.fee)})${s.back?`, abzüglich ${eur(s.back)} Pfand, das dir zusteht`:""}.</p>
     ${l.payment==="paypal"?(link?`<a class="btn block" href="${link}" target="_blank" rel="noopener">Mit PayPal zahlen</a><div class="tiny muted">Öffnet paypal.me/${esc(c.paypal)} mit dem Betrag. Komm danach hierher zurück.</div>`:`<div class="card small" style="background:var(--glass-strong)">${esc(c.name)} hat noch keinen PayPal-Namen hinterlegt. Bitte bar zahlen oder im Chat nachfragen.</div>`)
       :`<div class="card small" style="background:var(--glass-strong)">Vereinbart ist Barzahlung bei der Übergabe.</div>`}
     <button class="btn ${l.payment==="paypal"&&link?"ghost":""} block" data-action="paid" data-id="${l.id}">${I.check} ${l.payment==="paypal"?"Ich habe bezahlt":"Bar bezahlt"}</button>`);
